@@ -1,0 +1,136 @@
+package com.dz.market.core.navigation
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.*
+import androidx.navigation.navArgument
+import com.dz.market.R
+import com.dz.market.core.designsystem.ComingNextScreen
+import com.dz.market.domain.model.ProductKind
+import com.dz.market.feature.dashboard.DashboardScreen
+import com.dz.market.feature.digitalproducts.DigitalProductsScreen
+import com.dz.market.feature.physicalproducts.PhysicalProductsScreen
+import com.dz.market.feature.pricehistory.PriceHistoryScreen
+import com.dz.market.feature.products.ProductEditScreen
+import com.dz.market.feature.sourcemonitor.ui.SourceMonitorScreen
+import kotlinx.coroutines.launch
+
+private const val EDIT_PREFIX = "product_edit"
+private const val EDIT_ROUTE = "$EDIT_PREFIX/{kind}?id={id}"
+
+@Composable
+fun DzMarketApp() {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val isEdit = route?.startsWith(EDIT_PREFIX) == true
+    val selected = Dest.fromRoute(route)
+    val titleRes = selected?.title ?: R.string.product_form_title
+
+    val go: (Dest) -> Unit = { d ->
+        nav.navigate(d.route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    val openEdit: (ProductKind, String?) -> Unit = { k, id ->
+        nav.navigate("$EDIT_PREFIX/${k.name}" + (id?.let { "?id=$it" } ?: ""))
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= 840.dp) {
+            PermanentNavigationDrawer(drawerContent = {
+                PermanentDrawerSheet(Modifier.width(280.dp)) { DrawerItems(selected, go) }
+            }) {
+                Scaffold(topBar = { Bar(titleRes, isEdit, { nav.popBackStack() }, null) }) { pad ->
+                    DzNavHost(nav, go, openEdit, Modifier.padding(pad))
+                }
+            }
+        } else {
+            val drawer = rememberDrawerState(DrawerValue.Closed)
+            val scope = rememberCoroutineScope()
+            ModalNavigationDrawer(drawerState = drawer, drawerContent = {
+                ModalDrawerSheet { DrawerItems(selected) { d -> scope.launch { drawer.close() }; go(d) } }
+            }) {
+                Scaffold(
+                    topBar = { Bar(titleRes, isEdit, { nav.popBackStack() }, { scope.launch { drawer.open() } }) },
+                    bottomBar = {
+                        if (!isEdit) NavigationBar {
+                            Dest.bottomBar.forEach { d ->
+                                NavigationBarItem(
+                                    selected = selected == d, onClick = { go(d) },
+                                    icon = { Icon(d.icon, null) },
+                                    label = { Text(stringResource(d.title), maxLines = 1) })
+                            }
+                        }
+                    }
+                ) { pad -> DzNavHost(nav, go, openEdit, Modifier.padding(pad)) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Bar(titleRes: Int, isEdit: Boolean, onBack: () -> Unit, onMenu: (() -> Unit)?) {
+    TopAppBar(
+        title = { Text(stringResource(titleRes)) },
+        navigationIcon = {
+            if (isEdit) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
+            else if (onMenu != null) IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, null) }
+        }
+    )
+}
+
+@Composable
+private fun DrawerItems(current: Dest?, onClick: (Dest) -> Unit) {
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Dest.entries.forEach { d ->
+            NavigationDrawerItem(
+                label = { Text(stringResource(d.title)) },
+                icon = { Icon(d.icon, null) },
+                selected = d == current, onClick = { onClick(d) },
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DzNavHost(
+    nav: NavHostController, go: (Dest) -> Unit,
+    openEdit: (ProductKind, String?) -> Unit, modifier: Modifier
+) {
+    NavHost(nav, startDestination = Dest.Dashboard.route, modifier = modifier) {
+        Dest.entries.forEach { d ->
+            composable(d.route) {
+                when (d) {
+                    Dest.Dashboard -> DashboardScreen(onNavigate = go)
+                    Dest.Physical -> PhysicalProductsScreen(openEdit)
+                    Dest.Digital -> DigitalProductsScreen(openEdit)
+                    Dest.PriceHistory -> PriceHistoryScreen()
+                    Dest.SourceMonitor -> SourceMonitorScreen()
+                    else -> ComingNextScreen(d)
+                }
+            }
+        }
+        composable(
+            EDIT_ROUTE,
+            arguments = listOf(
+                navArgument("kind") { type = NavType.StringType },
+                navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) { ProductEditScreen(onDone = { nav.popBackStack() }) }
+    }
+}

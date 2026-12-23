@@ -1,0 +1,5 @@
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keep,includedescriptorclasses class com.dz.market.**$$serializer { *; }
+-keepclassmembers class com.dz.market.** { *** Companion; }
+-keepclasseswithmembers class com.dz.market.** { kotlinx.serialization.KSerializer serializer(...); }
