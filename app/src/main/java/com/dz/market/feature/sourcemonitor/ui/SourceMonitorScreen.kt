@@ -114,7 +114,7 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
                     )
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(stringResource(severityRes(e.severity)) + " · " + (sources.firstOrNull { it.sourceId == e.sourceId }?.name ?: e.sourceId) + " · " + fmt.format(Date(e.detectedAt)), style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(severityRes(e.severity)) + " · " + Bidi.auto(sources.firstOrNull { it.sourceId == e.sourceId }?.name ?: e.sourceId) + " · " + fmt.format(Date(e.detectedAt)), style = MaterialTheme.typography.labelMedium)
                         Text(Finding.render(e.message) { id, a -> ctx.getString(id, *a) })
                         if (!e.acknowledged) TextButton(onClick = { vm.ack(e) }) { Text(stringResource(R.string.sm_ack)) }
                     }
