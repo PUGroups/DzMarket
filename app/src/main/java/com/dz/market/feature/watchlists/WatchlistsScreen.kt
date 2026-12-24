@@ -32,11 +32,11 @@ data class WatchlistUi(val list: WatchlistEntity, val items: List<WatchedProduct
 @HiltViewModel
 class WatchlistsViewModel @Inject constructor(private val dao: WatchlistDao, products: ProductDao, history: PriceHistoryDao) : ViewModel() {
     val products = stateOf(products.observeAllActive(), emptyList())
-    val lists = stateOf(combine(dao.observeAll(), dao.observeItems(), products.observeAllActive(), history.observeSince(0)) { l, items, all, rows ->
+    val lists = loadingStateOf(combine(dao.observeAll(), dao.observeItems(), products.observeAllActive(), history.observeSince(0)) { l, items, all, rows ->
         val byId = all.associateBy { it.id }
         val last = rows.groupBy { it.productId }
         l.map { w -> WatchlistUi(w, items.filter { it.watchlistId == w.id }.mapNotNull { i -> byId[i.productId]?.let { p -> WatchedProduct(i, p, last[p.id]?.lastOrNull { it.currency == p.currency }?.priceMinor ?: p.sellingPriceMinor) } }) }
-    }, emptyList())
+    })
     fun create(name: String) = viewModelScope.launch { dao.insert(WatchlistEntity(name = name.trim())) }
     fun delete(id: Long) = viewModelScope.launch { dao.delete(id) }
     fun put(i: WatchlistItemEntity) = viewModelScope.launch { dao.upsertItem(i) }
@@ -45,7 +45,7 @@ class WatchlistsViewModel @Inject constructor(private val dao: WatchlistDao, pro
 
 @Composable
 fun WatchlistsScreen(vm: WatchlistsViewModel = hiltViewModel()) {
-    val lists by vm.lists.collectAsStateWithLifecycle(); val products by vm.products.collectAsStateWithLifecycle()
+    val lists = vm.lists.collectAsStateWithLifecycle().value ?: return; val products by vm.products.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }; var deleting by remember { mutableStateOf<WatchlistEntity?>(null) }
     var addTo by remember { mutableStateOf<WatchlistUi?>(null) }; var editing by remember { mutableStateOf<WatchedProduct?>(null) }
     Scaffold(floatingActionButton = { ExtendedFloatingActionButton({ creating = true }) { Text(stringResource(R.string.wl_new)) } }) { pad ->

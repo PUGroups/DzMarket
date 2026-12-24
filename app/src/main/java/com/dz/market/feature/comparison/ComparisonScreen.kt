@@ -37,7 +37,7 @@ data class Compared(val product: ProductEntity, val license: LicenseEntity?, val
 @HiltViewModel
 class ComparisonViewModel @Inject constructor(products: ProductDao, licenses: LicenseDao, history: PriceHistoryDao) : ViewModel() {
     val selected = MutableStateFlow<List<String>>(emptyList())
-    val products = stateOf(products.observeAllActive(), emptyList())
+    val products = loadingStateOf(products.observeAllActive())
     val compared = stateOf(combine(selected, products.observeAllActive(), licenses.observeAll(), history.observeSince(System.currentTimeMillis() - 90L * 24 * 3600 * 1000)) { ids, all, lic, rows ->
         ids.mapNotNull { id -> all.firstOrNull { it.id == id } }.map { p ->
             Compared(p, lic.firstOrNull { it.productId == p.id }, PriceStatsCalculator.compute(rows.filter { it.productId == p.id && it.currency == p.currency }.map { PricePoint(it.recordedAt, it.priceMinor) }))
@@ -51,7 +51,7 @@ private class CompareRow(val label: Int, val value: @Composable (Compared) -> St
 
 @Composable
 fun ComparisonScreen(vm: ComparisonViewModel = hiltViewModel()) {
-    val products by vm.products.collectAsStateWithLifecycle()
+    val products = vm.products.collectAsStateWithLifecycle().value ?: return
     val selected by vm.selected.collectAsStateWithLifecycle()
     val items by vm.compared.collectAsStateWithLifecycle()
     if (products.isEmpty()) { EmptyState(R.string.ph_no_products); return }

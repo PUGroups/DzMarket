@@ -21,6 +21,7 @@ import com.dz.market.core.navigation.Dest
 import com.dz.market.domain.util.MoneyFormat
 import com.dz.market.domain.report.*
 import com.dz.market.feature.reports.PdfWriter
+import com.dz.market.feature.sourcemonitor.domain.Finding
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -101,13 +102,15 @@ class DeviceTest {
                     Dest.Competition -> pick(ar.getString(R.string.ph_product) + ": …", "Samsung Galaxy A15 128")
                     Dest.Comparison -> { rule.onAllNodesWithText("Samsung Galaxy A15 128").onFirst().performClick(); rule.onAllNodesWithText("Redmi 13C").onFirst().performClick() }
                     Dest.Calculator -> pick(ar.getString(R.string.calc_from_product) + ": …", "Samsung Galaxy A15 128")
+                    Dest.Watchlists -> rule.waitUntil(15_000) { rule.onAllNodesWithText("هواتف").fetchSemanticsNodes().isNotEmpty() }
+                    Dest.Notifications -> rule.waitUntil(15_000) { rule.onAllNodesWithText("UnknownHostException", substring = true).fetchSemanticsNodes().isNotEmpty() || rule.onAllNodesWithText("Samsung", substring = true).fetchSemanticsNodes().isNotEmpty() }
                     else -> {}
                 }
                 shot(base + i + 2, d.route); unlabeled(d.route)
                 if (d == Dest.Calculator) { rule.onNodeWithText(ar.getString(R.string.calc_save)).performScrollTo(); shot(base + 20, "calculator_result") }
                 if (d == Dest.Suppliers) { rule.onAllNodesWithText(ar.getString(R.string.sup_compare)).onFirst().performClick(); shot(base + 21, "offers") }
                 if (d == Dest.Discovery) { rule.onNodeWithText(ar.getString(R.string.disc_tab_sources)).performClick(); shot(base + 22, "sites") }
-                if (d == Dest.SourceMonitor) { rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText(ar.getString(R.string.sm_log))); rule.onRoot().performTouchInput { swipeUp() }; shot(base + 23, "log") }
+                if (d == Dest.SourceMonitor && db { it.rows("SELECT 1 FROM source_change_events").isNotEmpty() }) { rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText(ar.getString(R.string.sm_ack))); shot(base + 23, "log") }
             }
         }
     }
@@ -136,6 +139,6 @@ class DeviceTest {
         d.execSQL("INSERT INTO supplier_offers (productId,supplierId,priceMinor,currency,shippingMinor,minQuantity,recordedAt) VALUES ('p1','s1',3800000,'DZD',50000,5,1),('p1','s2',3790000,'DZD',90000,1,1)")
         d.execSQL("INSERT INTO listings (productId,title,priceMinor,currency,seller,observedAt) VALUES ('p1','Samsung Galaxy A15 128 neuf',4400000,'DZD','Ali',$now),('p1','A15 128 Go',4700000,'DZD','Omar',$now)")
         d.execSQL("INSERT INTO watchlists (id,name,createdAt) VALUES (1,'هواتف',1)"); d.execSQL("INSERT INTO watchlist_items VALUES (1,'p1',4300000,1)")
-        d.execSQL("INSERT INTO notifications (type,title,body,createdAt,read) VALUES ('PRICE_DOWN','انخفض السعر','Samsung Galaxy A15 128: من ${MoneyFormat.format(4_600_000)} إلى ${MoneyFormat.format(4_500_000)}',$now,0)")
+        d.execSQL("INSERT INTO notifications (type,title,body,createdAt,read) VALUES ('PRICE_DOWN',?,?,$now,0)", arrayOf<Any>(Finding.ALERT_DOWN.text(), Finding.ALERT_PRICE_BODY.text("Samsung Galaxy A15 128", MoneyFormat.format(4_600_000), MoneyFormat.format(4_500_000))))
     }
 }

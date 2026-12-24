@@ -13,6 +13,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.dz.market.R
+import com.dz.market.feature.sourcemonitor.domain.Finding
+import androidx.compose.ui.platform.LocalContext
 import com.dz.market.core.database.NotificationDao
 import com.dz.market.core.designsystem.EmptyState
 import com.dz.market.core.designsystem.stateOf
@@ -24,7 +26,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(private val dao: NotificationDao) : ViewModel() {
-    val items = stateOf(dao.observeAll(), emptyList())
+    val items = loadingStateOf(dao.observeAll())
     fun read(id: Long) = viewModelScope.launch { dao.markRead(id) }
     fun readAll() = viewModelScope.launch { dao.markAllRead() }
     fun clearRead() = viewModelScope.launch { dao.deleteRead() }
@@ -32,7 +34,8 @@ class NotificationsViewModel @Inject constructor(private val dao: NotificationDa
 
 @Composable
 fun NotificationsScreen(vm: NotificationsViewModel = hiltViewModel()) {
-    val items by vm.items.collectAsStateWithLifecycle()
+    val items = vm.items.collectAsStateWithLifecycle().value ?: return
+    val ctx = LocalContext.current; val say = { s: String -> Finding.render(s) { id, a -> ctx.getString(id, *a) } }
     val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
     if (items.isEmpty()) { EmptyState(R.string.ntf_empty); return }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -45,7 +48,7 @@ fun NotificationsScreen(vm: NotificationsViewModel = hiltViewModel()) {
         items(items, key = { it.id }) { n ->
             Card({ vm.read(n.id) }, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (n.read) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text(n.title, style = MaterialTheme.typography.titleSmall); Text(n.body); Text(fmt.format(Date(n.createdAt)), style = MaterialTheme.typography.bodySmall)
+                    Text(say(n.title), style = MaterialTheme.typography.titleSmall); Text(say(n.body)); Text(fmt.format(Date(n.createdAt)), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

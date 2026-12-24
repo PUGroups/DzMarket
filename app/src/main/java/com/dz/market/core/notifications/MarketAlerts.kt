@@ -41,26 +41,27 @@ class MarketAlerts @Inject constructor(
         val previous = old.priceMinor.takeIf { old.currency == currency }
         val target = watch.itemsFor(product.id).mapNotNull { it.targetMinor }.maxOrNull().takeIf { product.currency == currency }
         val alert = AlertRules.evaluate(previous, newMinor, target, settings.current().alertPercent) ?: return
-        val title = ctx.getString(when (alert) {
-            PriceAlert.TARGET_REACHED -> R.string.alert_target; PriceAlert.PRICE_DOWN -> R.string.alert_down; PriceAlert.PRICE_UP -> R.string.alert_up
-        })
+        val title = when (alert) { PriceAlert.TARGET_REACHED -> Finding.ALERT_TARGET; PriceAlert.PRICE_DOWN -> Finding.ALERT_DOWN; PriceAlert.PRICE_UP -> Finding.ALERT_UP }
         val price = MoneyFormat.format(newMinor, currency)
-        post(alert.name, title, if (previous == null) "${Bidi.auto(product.name)}: $price" else ctx.getString(R.string.alert_price_body, Bidi.auto(product.name), MoneyFormat.format(previous, currency), price), product.id.hashCode())
+        val body = if (previous == null) "${Bidi.auto(product.name)}: $price" else Finding.ALERT_PRICE_BODY.text(product.name, MoneyFormat.format(previous, currency), price)
+        post(alert.name, title.text(), body, product.id.hashCode())
     }
 
     suspend fun onNewListings(source: String, count: Int) =
-        post("NEW_PRODUCTS", ctx.getString(R.string.alert_new), ctx.getString(R.string.alert_new_body, source, count), ("new$source").hashCode())
+        post("NEW_PRODUCTS", Finding.ALERT_NEW.text(), Finding.ALERT_NEW_BODY.text(source, count), ("new$source").hashCode())
 
     suspend fun onSourceChange(sourceId: String, name: String, message: String) =
-        post("SOURCE", ctx.getString(R.string.alert_source, name), Finding.render(message) { id, a -> ctx.getString(id, *a) }, sourceId.hashCode())
+        post("SOURCE", Finding.ALERT_SOURCE.text(name), message, sourceId.hashCode())
 
+    /** تُحفظ رموزاً (Finding) لتظهر دائماً بلغة التطبيق الحالية، وتُترجم هنا لشريط أندرويد. */
     private suspend fun post(type: String, title: String, body: String, id: Int) {
         dao.insert(NotificationEntity(type = type, title = title, body = body))
+        fun say(s: String) = Finding.render(s) { i, a -> ctx.getString(i, *a) }
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("market", ctx.getString(R.string.nav_notifications), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        nm.notify(id, NotificationCompat.Builder(ctx, "market").setSmallIcon(R.drawable.ic_notification).setContentTitle(title).setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true).build())
+        nm.notify(id, NotificationCompat.Builder(ctx, "market").setSmallIcon(R.drawable.ic_notification).setContentTitle(say(title)).setContentText(say(body))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(say(body))).setContentIntent(open).setAutoCancel(true).build())
     }
 }

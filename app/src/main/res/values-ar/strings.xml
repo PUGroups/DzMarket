@@ -326,7 +326,7 @@
     <string name="alert_up">ارتفع السعر</string>
     <string name="alert_price_body">%1$s: من %2$s إلى %3$s</string>
     <string name="alert_new">إعلانات جديدة</string>
-    <string name="alert_new_body">%1$s: %2$d جديد</string>
+    <string name="alert_new_body">%1$s: %2$s جديد</string>
     <string name="alert_source">تغيّر في مصدر: %1$s</string>
     <string name="sup_add">إضافة مورّد</string>
     <string name="sup_form">المورّد</string>
@@ -472,4 +472,6 @@
     <string name="sev_minor">طفيف</string>
     <string name="sev_major">مهم</string>
     <string name="sev_critical">حرج</string>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_alerts">الإشعارات</string>
 </resources>

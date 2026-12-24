@@ -50,7 +50,7 @@ internal fun competitors(p: ProductEntity, query: String, found: List<Discovered
 class CompetitionViewModel @Inject constructor(
     private val productDao: ProductDao, discovery: DiscoveryDao, private val listings: ListingDao, markets: MarketplaceDao, rates: ExchangeRateRepository
 ) : ViewModel() {
-    val products = stateOf(productDao.observeAllActive(), emptyList())
+    val products = loadingStateOf(productDao.observeAllActive())
     private val selected = MutableStateFlow<String?>(null)
     val query = MutableStateFlow("")
     private val base = combine(discovery.observeAll(), markets.observeAll(), rates.tables) { d, m, t -> Triple(d, m.associate { it.id to it.name }, RateType.entries.mapNotNull { t[it] }) }
@@ -71,7 +71,7 @@ class CompetitionViewModel @Inject constructor(
 
 @Composable
 fun CompetitionScreen(vm: CompetitionViewModel = hiltViewModel()) {
-    val products by vm.products.collectAsStateWithLifecycle(); val s by vm.state.collectAsStateWithLifecycle(); val query by vm.query.collectAsStateWithLifecycle()
+    val products = vm.products.collectAsStateWithLifecycle().value ?: return; val s by vm.state.collectAsStateWithLifecycle(); val query by vm.query.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
     if (products.isEmpty()) { EmptyState(R.string.ph_no_products); return }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

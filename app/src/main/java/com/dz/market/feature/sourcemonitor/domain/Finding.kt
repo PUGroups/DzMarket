@@ -5,7 +5,7 @@ import com.dz.market.R
 import com.dz.market.domain.util.Bidi
 
 /**
- * نص كل تغيير يرصده المراقب. نحفظ في القاعدة الرمز والقيم فقط، ويُترجم عند العرض بلغة التطبيق الحالية.
+ * نص كل تغيير يرصده المراقب وكل تنبيه. نحفظ في القاعدة الرمز والقيم فقط، ويُترجم عند العرض بلغة التطبيق الحالية.
  * الرسائل العربية القديمة المحفوظة قبل هذا تُعرض كما هي.
  */
 enum class Finding(@StringRes val res: Int) {
@@ -33,7 +33,14 @@ enum class Finding(@StringRes val res: Int) {
     SUSPECT(R.string.find_suspect),
     GOODS(R.string.find_goods),
     GOODS_MIX(R.string.find_goods_mix),
-    HEADING(R.string.find_heading);
+    HEADING(R.string.find_heading),
+    ALERT_TARGET(R.string.alert_target),
+    ALERT_DOWN(R.string.alert_down),
+    ALERT_UP(R.string.alert_up),
+    ALERT_PRICE_BODY(R.string.alert_price_body),
+    ALERT_NEW(R.string.alert_new),
+    ALERT_NEW_BODY(R.string.alert_new_body),
+    ALERT_SOURCE(R.string.alert_source);
 
     fun text(vararg args: Any?): String = (listOf("@$name") + args.map { (it ?: "—").toString().replace(SEP, ' ') }).joinToString(SEP.toString())
 

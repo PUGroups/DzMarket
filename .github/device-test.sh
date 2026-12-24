@@ -9,9 +9,8 @@ adb logcat -d -s DZTEST:* | tee out/live.txt
 adb logcat -d AndroidRuntime:E '*:S' | tail -60 | tee out/crash.txt
 adb exec-out run-as com.dz.market tar cf - files/shots > out/shots.tar
 tar xf out/shots.tar -C out || true
-# زمن الفتح البارد وسلاسة الرسم على المحاكي (نسخة debug، فالهاتف الحقيقي أسرع عادة)
+# زمن الفتح البارد على المحاكي (نسخة debug، فالهاتف الحقيقي أسرع عادة)
 for n in 1 2 3; do adb shell am force-stop com.dz.market; sleep 2; echo "DZTEST PERF start $(adb shell am start -W -n com.dz.market/.MainActivity | grep TotalTime)"; sleep 4; done
-adb shell dumpsys gfxinfo com.dz.market | grep -E "Total frames|Janky frames:|90th percentile:" | sed 's/^/DZTEST PERF /'
 sudo apt-get install -y -q imagemagick > /dev/null
 i=0
 ls out/files/shots/[0-9][0-9]_*.png | grep -v 00_pdf | sort | xargs -n 6 | while read -r set; do

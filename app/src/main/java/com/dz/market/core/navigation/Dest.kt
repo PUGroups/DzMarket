@@ -13,7 +13,7 @@ enum class Dest(val route: String, @StringRes val title: Int, val icon: ImageVec
     /** اسم أقصر للشريط السفلي. */
     @StringRes val shortTitle: Int = title
 ) {
-    Dashboard("dashboard", R.string.nav_dashboard, Icons.Default.Dashboard, true),
+    Dashboard("dashboard", R.string.nav_dashboard, Icons.Default.Dashboard, true, R.string.tab_home),
     Physical("physical", R.string.nav_physical, Icons.Default.Inventory2, true, R.string.calc_tab_physical),
     Digital("digital", R.string.nav_digital, Icons.Default.Cloud, true, R.string.calc_tab_digital),
     Trending("trending", R.string.nav_trending, Icons.Default.TrendingUp, true),
@@ -25,7 +25,7 @@ enum class Dest(val route: String, @StringRes val title: Int, val icon: ImageVec
     Calculator("calculator", R.string.nav_calculator, Icons.Default.Calculate),
     Ai("ai", R.string.nav_ai, Icons.Default.SmartToy),
     Watchlists("watchlists", R.string.nav_watchlists, Icons.Default.Bookmarks),
-    Notifications("notifications", R.string.nav_notifications, Icons.Default.Notifications, true),
+    Notifications("notifications", R.string.nav_notifications, Icons.Default.Notifications, true, R.string.tab_alerts),
     Reports("reports", R.string.nav_reports, Icons.Default.Description),
     SourceMonitor("source_monitor", R.string.nav_source_monitor, Icons.Default.Sensors),
     Settings("settings", R.string.nav_settings, Icons.Default.Settings);

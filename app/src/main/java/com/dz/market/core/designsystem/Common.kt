@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.*
 
 fun <T> ViewModel.stateOf(flow: Flow<T>, initial: T): StateFlow<T> = flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)
 
+/** null = لم تُقرأ القاعدة بعد، حتى لا نعرض «لا توجد بيانات» أثناء التحميل. */
+fun <T> ViewModel.loadingStateOf(flow: Flow<T>): StateFlow<T?> = flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
 @Composable
 fun EmptyState(text: Int, modifier: Modifier = Modifier) =
     Box(modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Text(stringResource(text), textAlign = TextAlign.Center) }
