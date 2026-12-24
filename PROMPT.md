@@ -27,7 +27,7 @@ Only exception: a hidden, off-screen WebView may be used as a rendering engine f
 
 ## 0. CURRENT PROJECT STATE (read first, then continue; do NOT restart)
 
-A real Android Studio project already exists (single Gradle module `app`, package `com.dz.market`). Phases 1, 2 and 3 are done:
+A real Android Studio project already exists (single Gradle module `app`, package `com.dz.market`). Phases 1, 2, 3 and 4 are done:
 
 - Clean Architecture packages: core/{database, network, designsystem, navigation}, domain, data, feature/*.
 - Hilt, Room v1, Navigation Compose, WorkManager (HiltWorkerFactory), Material 3 dark/light theme.
@@ -38,8 +38,12 @@ A real Android Studio project already exists (single Gradle module `app`, packag
 - Unit tests (PriceMath, ChangeDetector, Money, ProfitEstimate, PriceStats, PriceCsvParser, ProductFilter), one Compose UI test, GitHub Actions workflow (section 20).
 - Phase 2 (DONE): physical and digital product screens (add, edit, archive, search, category filter, 5 sorts, image from URL), localized category names (ar/fr/en), digital license/offer fields (resale never assumed), extra Room tables (suppliers, digital_vendors, marketplaces, listings, offers, licenses) with DAOs but no UI yet.
 - Phase 3: price-history screen with a native Canvas chart (no third-party chart library), ranges 24h/7d/30d/90d/6m/12m/custom, min/max/avg/change, anomaly detection (sudden jump, MAD outlier), manual price entry, CSV import. Products are archived, never deleted, so history is kept.
+- Phase 4 (DONE): physical and digital profit calculators (`domain/calculator`, pure Kotlin + BigDecimal), every amount in its own currency (DZD/EUR/USD), exchange rates entered by the user only (append-only table, OFFICIAL and PARALLEL kept separate, no default rate), prefill from a product, saved calculations (open/delete). Products now have an editable currency.
 - Phase 5 (first part): a marketplace catalog (28 sites from section 5) is seeded on first launch with a default policy (AUTO_PROBE / API_KEY_REQUIRED / MANUAL_ONLY). AUTO_PROBE sites get one polite home-page probe that records the real status (ACTIVE / REACHABLE / BLOCKED / DISALLOWED_BY_ROBOTS / ERROR). A generic extractor reads schema.org JSON-LD and microdata, or user-supplied selectors, into discovered_listings (with an append-only price table). The Discovery screen lists collected items and can turn one into a product. The change detector also flags a drop or a method change in extraction. Not built yet: official-API connectors, goods-type monitoring (section 19), per-site tuned selectors (they must be verified on real pages).
-- Room is still version 1 (nothing was released). From the first public release on, every schema change needs a Migration.
+- Room is version 2. MIGRATION_1_2 upgrades both published shapes of version 1. The exported schema is in `app/schemas`. Every later schema change needs a new version, a Migration, a test in MigrationTest and the exported schema committed (CI prints a warning if it is missing).
+- A source with an unacknowledged CRITICAL event is paused: no scheduled checks and no saved listings until the user acknowledges it. "Check now" still works.
+- Prices in different currencies are never compared, charted or averaged together.
+- Room and Compose tests run on the JVM with Robolectric (typing inside an AlertDialog does not idle there: test dialogs through the ViewModel).
 
 - Decision: collection is on-device only. There is no backend.
 
@@ -689,7 +693,7 @@ Build incrementally. Finish, compile and test each phase before the next. After 
 - Phase 1 (DONE): architecture, Room v1, navigation, dashboard, Source Monitor (section 18), CI.
 - Phase 2 (DONE): physical and digital product screens (add, edit, delete, search, filter, sort, images), localized category names, remaining Room entities (categories, marketplaces, listings, suppliers, vendors, offers, licenses) with migrations.
 - Phase 3 (DONE): price history screen with real interactive charts, ranges, lowest/highest/average and anomaly detection; manual price entry and CSV import.
-- Phase 4: profit calculators (physical and digital, DZD/EUR/USD) with unit tests; exchange-rate table.
+- Phase 4 (DONE): profit calculators (physical and digital, DZD/EUR/USD) with unit tests; exchange-rate table.
 - Phase 5 (IN PROGRESS, first part done): goods-type monitoring (section 19); on-device connector framework (WorkManager, per-source limits, status reporting) with manual URL entry and CSV import; first 3 to 5 sources chosen by the user.
 - Phase 6: price comparison (up to 10 products), suppliers, competition analysis, watchlists, notifications screen.
 - Phase 7: reports and exports (PDF, CSV, Excel-compatible).
