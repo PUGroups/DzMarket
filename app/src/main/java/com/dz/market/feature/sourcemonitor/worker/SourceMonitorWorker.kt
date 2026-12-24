@@ -97,7 +97,8 @@ class SourceMonitorWorker @AssistedInject constructor(
 
     private fun notify(s: MonitoredSourceEntity, f: ChangeFinding) {
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("source_monitor", "Source monitor", NotificationManager.IMPORTANCE_DEFAULT))
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
+            nm.createNotificationChannel(NotificationChannel("source_monitor", "Source monitor", NotificationManager.IMPORTANCE_DEFAULT))
         nm.notify(s.sourceId.hashCode(), NotificationCompat.Builder(applicationContext, "source_monitor")
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setContentTitle("تغيّر في مصدر: ${s.name}")

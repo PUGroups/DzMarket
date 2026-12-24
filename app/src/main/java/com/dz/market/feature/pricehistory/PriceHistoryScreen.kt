@@ -127,17 +127,21 @@ fun PriceHistoryScreen(vm: PriceHistoryViewModel = hiltViewModel()) {
 @Composable
 private fun StatsCard(s: PriceStats, currency: String) {
     val date = remember { DateFormat.getDateInstance(DateFormat.SHORT) }
-    @Composable fun row(label: Int, value: String) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(stringResource(label)); Text(value, style = MaterialTheme.typography.titleSmall)
-    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            row(R.string.ph_stat_count, s.count.toString())
-            row(R.string.ph_stat_min, MoneyFormat.format(s.min.priceMinor, currency) + "  " + date.format(Date(s.min.timeMs)))
-            row(R.string.ph_stat_max, MoneyFormat.format(s.max.priceMinor, currency) + "  " + date.format(Date(s.max.timeMs)))
-            row(R.string.ph_stat_avg, MoneyFormat.format(s.avgMinor, currency))
-            s.changePercent?.let { row(R.string.ph_stat_change, signed(it)) }
+            StatRow(R.string.ph_stat_count, s.count.toString())
+            StatRow(R.string.ph_stat_min, MoneyFormat.format(s.min.priceMinor, currency) + "  " + date.format(Date(s.min.timeMs)))
+            StatRow(R.string.ph_stat_max, MoneyFormat.format(s.max.priceMinor, currency) + "  " + date.format(Date(s.max.timeMs)))
+            StatRow(R.string.ph_stat_avg, MoneyFormat.format(s.avgMinor, currency))
+            s.changePercent?.let { StatRow(R.string.ph_stat_change, signed(it)) }
         }
+    }
+}
+
+@Composable
+private fun StatRow(label: Int, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(stringResource(label)); Text(value, style = MaterialTheme.typography.titleSmall)
     }
 }
 

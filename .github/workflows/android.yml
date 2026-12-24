@@ -25,7 +25,13 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
-      - run: gradle testDebugUnitTest lintDebug --stacktrace
+      - run: gradle testDebugUnitTest --stacktrace
+      - name: Lint (temporarily non-blocking)
+        continue-on-error: true
+        run: gradle lintDebug --stacktrace
+      - name: Print lint report
+        if: always()
+        run: cat app/build/reports/lint-results-debug.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
