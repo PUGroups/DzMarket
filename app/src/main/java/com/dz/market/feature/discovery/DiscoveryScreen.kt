@@ -1,5 +1,6 @@
 package com.dz.market.feature.discovery
 
+import com.dz.market.domain.util.Bidi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -105,7 +106,7 @@ private fun ListingCard(l: DiscoveredListingEntity, siteName: String?, onOpen: (
                 else Icon(Icons.Default.Image, null)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(l.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(Bidi.auto(l.title), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     l.priceMinor?.let { MoneyFormat.format(it, l.currency) } ?: stringResource(R.string.disc_price_unknown),
                     style = MaterialTheme.typography.titleSmall
@@ -151,7 +152,7 @@ private fun SourcesTab(vm: DiscoveryViewModel) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(m.name, style = MaterialTheme.typography.titleMedium)
-                    Text(m.baseUrl, style = MaterialTheme.typography.bodySmall)
+                    Text(Bidi.ltr(m.baseUrl), style = MaterialTheme.typography.bodySmall)
                     Text(
                         stringResource(m.review.labelRes), style = MaterialTheme.typography.bodyMedium,
                         color = when (m.review) {

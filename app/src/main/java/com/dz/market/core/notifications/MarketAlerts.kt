@@ -1,5 +1,6 @@
 package com.dz.market.core.notifications
 
+import com.dz.market.domain.util.Bidi
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -43,7 +44,7 @@ class MarketAlerts @Inject constructor(
             PriceAlert.TARGET_REACHED -> R.string.alert_target; PriceAlert.PRICE_DOWN -> R.string.alert_down; PriceAlert.PRICE_UP -> R.string.alert_up
         })
         val price = MoneyFormat.format(newMinor, currency)
-        post(alert.name, title, if (previous == null) "${product.name}: $price" else ctx.getString(R.string.alert_price_body, product.name, MoneyFormat.format(previous, currency), price), product.id.hashCode())
+        post(alert.name, title, if (previous == null) "${Bidi.auto(product.name)}: $price" else ctx.getString(R.string.alert_price_body, Bidi.auto(product.name), MoneyFormat.format(previous, currency), price), product.id.hashCode())
     }
 
     suspend fun onNewListings(source: String, count: Int) =

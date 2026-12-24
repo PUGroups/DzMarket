@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.dz.market.core.datastore.SecretName
 import com.dz.market.core.datastore.SecretStore
 import com.dz.market.core.navigation.Dest
+import com.dz.market.domain.util.MoneyFormat
 import com.dz.market.core.network.WebViewRenderer
 import com.dz.market.domain.report.*
 import com.dz.market.feature.reports.PdfWriter
@@ -123,6 +124,6 @@ class DeviceTest {
         d.execSQL("INSERT INTO supplier_offers (productId,supplierId,priceMinor,currency,shippingMinor,minQuantity,recordedAt) VALUES ('p1','s1',3800000,'DZD',50000,5,1),('p1','s2',3790000,'DZD',90000,1,1)")
         d.execSQL("INSERT INTO listings (productId,title,priceMinor,currency,seller,observedAt) VALUES ('p1','Samsung Galaxy A15 128 neuf',4400000,'DZD','Ali',$now),('p1','A15 128 Go',4700000,'DZD','Omar',$now)")
         d.execSQL("INSERT INTO watchlists (id,name,createdAt) VALUES (1,'هواتف',1)"); d.execSQL("INSERT INTO watchlist_items VALUES (1,'p1',4300000,1)")
-        d.execSQL("INSERT INTO notifications (type,title,body,createdAt,read) VALUES ('PRICE_DOWN','انخفض السعر','Samsung Galaxy A15 128: من 46 000 DZD إلى 45 000 DZD',$now,0)")
+        d.execSQL("INSERT INTO notifications (type,title,body,createdAt,read) VALUES ('PRICE_DOWN','انخفض السعر','Samsung Galaxy A15 128: من ${MoneyFormat.format(4_600_000)} إلى ${MoneyFormat.format(4_500_000)}',$now,0)")
     }
 }

@@ -23,7 +23,7 @@
     <string name="dash_unread">إشعارات غير مقروءة</string>
     <string name="dash_sources">صحة المصادر</string>
     <string name="dash_sources_empty">لم تُضف مصادر بعد. افتح مراقب المصادر لإضافة أول مصدر.</string>
-    <string name="dash_sources_summary">متوسط الصحة %1$d%% — %2$d مصدر يحتاج انتباهاً</string>
+    <string name="dash_sources_summary">متوسط الصحة \u2066%1$d%%\u2069 — %2$d مصدر يحتاج انتباهاً</string>
     <string name="label_unknown">غير معروف</string>
     <string name="avail_in_stock">متوفر</string>
     <string name="avail_limited">كمية محدودة</string>
@@ -60,7 +60,7 @@
     <string name="products_empty_filtered">لا توجد منتجات مطابقة للبحث.</string>
     <string name="add_product">إضافة منتج</string>
     <string name="product_form_title">تفاصيل المنتج</string>
-    <string name="card_margin">هامش تقديري %1$s%%</string>
+    <string name="card_margin">هامش تقديري \u2066%1$s%%\u2069</string>
     <string name="card_origin">البيانات: %1$s</string>
     <string name="field_name">الاسم</string>
     <string name="field_category">الفئة</string>
@@ -110,8 +110,8 @@
     <string name="ph_stat_avg">المتوسط</string>
     <string name="ph_stat_change">التغيّر خلال الفترة</string>
     <string name="ph_anomalies">حركات غير معتادة</string>
-    <string name="ph_anomaly_jump">تغيّر مفاجئ %1$s%%</string>
-    <string name="ph_anomaly_outlier">بعيد عن السعر المعتاد (%1$s%%)</string>
+    <string name="ph_anomaly_jump">تغيّر مفاجئ \u2066%1$s%%\u2069</string>
+    <string name="ph_anomaly_outlier">بعيد عن السعر المعتاد (\u2066%1$s%%\u2069)</string>
     <string name="ph_add_price">إضافة سعر</string>
     <string name="ph_price_field">السعر</string>
     <string name="ph_seller_field">البائع (اختياري)</string>
@@ -175,7 +175,7 @@
     <string name="disc_added">أُضيف</string>
     <string name="disc_open">فتح</string>
     <string name="disc_price_unknown">السعر غير موجود</string>
-    <string name="disc_change">تغيّر السعر %1$s%%</string>
+    <string name="disc_change">تغيّر السعر \u2066%1$s%%\u2069</string>
     <string name="disc_check_now">افحص الآن</string>
     <string name="disc_add_page">أضف صفحة منتجات</string>
     <string name="status_unverified">لم يُفحص بعد</string>

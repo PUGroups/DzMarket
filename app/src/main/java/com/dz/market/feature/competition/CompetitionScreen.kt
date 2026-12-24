@@ -1,5 +1,6 @@
 package com.dz.market.feature.competition
 
+import com.dz.market.domain.util.Bidi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -102,12 +103,12 @@ fun CompetitionScreen(vm: CompetitionViewModel = hiltViewModel()) {
             item { OutlinedButton({ adding = true }) { Text(stringResource(R.string.comp_add)) } }
             items(s.manual, key = { "m${it.id}" }) { l ->
                 Row(Modifier.fillMaxWidth()) {
-                    Text("${l.title} · ${l.priceMinor?.let { MoneyFormat.format(it, l.currency) } ?: "—"}", Modifier.weight(1f))
+                    Text("${Bidi.auto(l.title)} · ${l.priceMinor?.let { MoneyFormat.format(it, l.currency) } ?: "—"}", Modifier.weight(1f))
                     TextButton({ vm.remove(l.id) }) { Text(stringResource(R.string.calc_delete)) }
                 }
             }
             items(s.items.filter { it.site != null }.take(50)) { i ->
-                Column { Text(i.title, maxLines = 2); InfoRow(listOfNotNull(i.site, i.seller).joinToString(" · "), i.priceMinor?.let { MoneyFormat.format(it, p.currency) } ?: "—"); HorizontalDivider() }
+                Column { Text(Bidi.auto(i.title), maxLines = 2); InfoRow(listOfNotNull(i.site, i.seller).joinToString(" · "), i.priceMinor?.let { MoneyFormat.format(it, p.currency) } ?: "—"); HorizontalDivider() }
             }
         }
     }

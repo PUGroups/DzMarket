@@ -7,7 +7,7 @@
 
 ## GitHub
 ارفع المجلد كله. الـ workflow يستعمل Gradle مباشرة. للإصدار الموقّع أضف الأسرار:
-KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD ثم `git tag v0.3.0 && git push --tags`.
+KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD ثم `git tag v0.9.0 && git push --tags`.
 
 ## ما يعمل الآن
 - المنتجات المادية والرقمية: إضافة، تعديل، أرشفة، بحث، فلترة بالفئة، 5 أنواع فرز، صور من رابط، أسماء فئات بالعربية والفرنسية والإنجليزية.
@@ -24,7 +24,7 @@ KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD ثم `git tag v0.3.0
 `gradle testDebugUnitTest`: Money، ProfitEstimate، PriceStats، PriceCsvParser، ProductFilter، ChangeDetector، PriceMath، ProfitCalculator، CalcEvaluator، RobotsRules، وترقية قاعدة البيانات وواجهة الحاسبة عبر Robolectric.
 
 ## المرحلة التالية
-التجربة على هاتف حقيقي، ثم إصدار موقّع (أضف الأسرار الأربعة ثم الوسم `v0.9.0`).
+اختبار المحاكي (`device-test.yml`) يفتح كل الشاشات ويجرب المواقع الحية ويطبع الصور في السجل. الباقي: التجربة على هاتف حقيقي، ثم إصدار موقّع (أضف الأسرار الأربعة ثم الوسم `v0.9.0`).
 
 ## المراحل 6 إلى 8
 - **المقارنة والموردون والمنافسة وقوائم المراقبة والإشعارات**: من القائمة الجانبية. التنبيه التلقائي يعمل للمنتجات المضافة من «اكتشاف المنتجات».

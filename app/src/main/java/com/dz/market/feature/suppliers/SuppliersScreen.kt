@@ -1,5 +1,6 @@
 package com.dz.market.feature.suppliers
 
+import com.dz.market.domain.util.Bidi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -84,7 +85,7 @@ fun SuppliersScreen(vm: SuppliersViewModel = hiltViewModel()) {
                                 s.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                                 s.phone?.let { TextButton({ open("tel:$it") }) { Text(it) } }
                                 s.email?.let { TextButton({ open("mailto:$it") }) { Text(it) } }
-                                s.url?.let { TextButton({ open(it) }) { Text(it, maxLines = 1) } }
+                                s.url?.let { TextButton({ open(it) }) { Text(Bidi.ltr(it), maxLines = 1) } }
                                 Row {
                                     TextButton({ offerFor = s }, enabled = products.any { it.kind == ProductKind.PHYSICAL }) { Text(stringResource(R.string.sup_offer)) }
                                     TextButton({ edit = s }) { Text(stringResource(R.string.edit)) }
@@ -100,7 +101,7 @@ fun SuppliersScreen(vm: SuppliersViewModel = hiltViewModel()) {
                 items(comparison, key = { it.product.id }) { po ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(po.product.name, style = MaterialTheme.typography.titleMedium)
+                            Text(Bidi.auto(po.product.name), style = MaterialTheme.typography.titleMedium)
                             po.offers.forEachIndexed { i, r ->
                                 InfoRow(r.supplier.name + if (i == 0 && r.totalDzd != null && po.offers.size > 1) " ★" else "", MoneyFormat.format(r.offer.priceMinor, r.offer.currency))
                                 Text(

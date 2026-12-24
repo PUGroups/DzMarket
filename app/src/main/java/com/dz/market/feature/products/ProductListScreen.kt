@@ -1,5 +1,6 @@
 package com.dz.market.feature.products
 
+import com.dz.market.domain.util.Bidi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -108,7 +109,7 @@ private fun ProductCard(p: ProductEntity, onClick: () -> Unit) {
                 else Icon(Icons.Default.Image, null)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(Bidi.auto(p.name), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val sub = listOfNotNull(p.brand, p.model).filter { it.isNotBlank() }.joinToString(" • ")
                 if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall)
                 Categories.labelRes(p.kind, p.categoryKey)?.let {

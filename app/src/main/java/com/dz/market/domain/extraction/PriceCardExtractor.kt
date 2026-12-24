@@ -14,7 +14,7 @@ object PriceCardExtractor {
     private const val HEADINGS = "h1,h2,h3,h4,h5,h6"
     private val badges = setOf(
         "vente", "services", "service", "location", "emploi", "vidéo", "video", "neuf", "occasion", "nouveau", "promo", "promotion",
-        "en stock", "rupture de stock", "prix négociable", "ajouter aux favoris", "ajouter au panier", "voir", "détails", "partager",
+        "en stock", "rupture de stock", "prix négociable", "ajouter aux favoris", "ajouter au panier", "voir", "détails", "partager", "gif", "add to collection", "add to cart", "new", "sale",
         "اتصال", "إتصال", "التوصيل متوفر", "جديد", "مستعمل", "عرض", "بيع"
     )
 

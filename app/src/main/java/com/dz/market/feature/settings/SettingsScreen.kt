@@ -1,5 +1,6 @@
 package com.dz.market.feature.settings
 
+import com.dz.market.domain.util.Bidi
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -83,7 +84,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             Header(R.string.set_collection)
             Row(full, verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.set_wifi), Modifier.weight(1f)); Switch(s.wifiOnly, { vm.save(s.copy(wifiOnly = it)) }) }
             DropdownField(stringResource(R.string.set_hours), s.checkHours.toString(), listOf(6, 12, 24, 48), { it.toString() }, { vm.save(s.copy(checkHours = it)) }, full)
-            DropdownField(stringResource(R.string.set_alert), "${s.alertPercent}%", listOf(2, 5, 10, 20), { "$it%" }, { vm.save(s.copy(alertPercent = it)) }, full)
+            DropdownField(stringResource(R.string.set_alert), Bidi.ltr("${s.alertPercent}%"), listOf(2, 5, 10, 20), { "$it%" }, { vm.save(s.copy(alertPercent = it)) }, full)
 
             Header(R.string.nav_ai)
             val prov = mapOf(AiProvider.ANTHROPIC to "Claude (Anthropic)", AiProvider.OPENAI_COMPATIBLE to stringResource(R.string.set_ai_compatible))

@@ -1,5 +1,6 @@
 package com.dz.market.feature.comparison
 
+import com.dz.market.domain.util.Bidi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -62,7 +63,7 @@ fun ComparisonScreen(vm: ComparisonViewModel = hiltViewModel()) {
         CompareRow(R.string.cmp_margin) { c -> ProfitEstimate.marginPercent(c.product.sellingPriceMinor, c.product.supplierPriceMinor, c.product.shippingMinor)?.let { String.format(Locale.US, "%.1f%%", it) } ?: none },
         CompareRow(R.string.cmp_low90) { c -> c.stats?.let { MoneyFormat.format(it.min.priceMinor, c.product.currency) } ?: none },
         CompareRow(R.string.cmp_avg90) { c -> c.stats?.let { MoneyFormat.format(it.avgMinor, c.product.currency) } ?: none },
-        CompareRow(R.string.cmp_change90) { c -> c.stats?.changePercent?.let { String.format(Locale.US, "%+.1f%%", it) } ?: none },
+        CompareRow(R.string.cmp_change90) { c -> c.stats?.changePercent?.let { Bidi.ltr(String.format(Locale.US, "%+.1f%%", it)) } ?: none },
         CompareRow(R.string.field_competition) { c -> c.product.competition?.let { stringResource(it.labelRes) } ?: unknown },
         CompareRow(R.string.field_availability) { c -> stringResource(c.product.availability.labelRes) },
         CompareRow(R.string.field_origin) { c -> stringResource(c.product.dataOrigin.labelRes) },

@@ -1,5 +1,6 @@
 package com.dz.market.feature.sourcemonitor.ui
 
+import com.dz.market.domain.util.Bidi
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -85,7 +86,7 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
                             progress = { s.healthScore / 100f }, color = healthColor(s.healthScore),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
                         )
-                        Text(s.url, style = MaterialTheme.typography.bodySmall)
+                        Text(Bidi.ltr(s.url), style = MaterialTheme.typography.bodySmall)
                         if (s.sourceId in paused)
                             Text(stringResource(R.string.sm_paused), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         Text(

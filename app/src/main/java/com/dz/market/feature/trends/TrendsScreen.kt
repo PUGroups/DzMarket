@@ -1,5 +1,6 @@
 package com.dz.market.feature.trends
 
+import com.dz.market.domain.util.Bidi
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,7 +42,7 @@ fun TrendsScreen(vm: TrendsViewModel = hiltViewModel()) {
         }
         if (rep != null && rep.drops.isNotEmpty()) {
             item { Text(stringResource(R.string.tr_drops), style = MaterialTheme.typography.titleMedium) }
-            items(rep.drops, key = { it.id }) { InfoRow(it.title.take(80), String.format(Locale.US, "%.1f%%", it.changePercent)) }
+            items(rep.drops, key = { it.id }) { InfoRow(Bidi.auto(it.title.take(80)), Bidi.ltr(String.format(Locale.US, "%.1f%%", it.changePercent))) }
         }
         item {
             Card(Modifier.fillMaxWidth()) {

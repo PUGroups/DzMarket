@@ -54,7 +54,7 @@ class DataQualityTest {
     }
 
     @Test fun repeatedButtonsAreNotTitles() { // itch.io: زر يسبق العنوان في كل بطاقة
-        fun c(id: Int) = """<div class="cell"><a href="https://u.itch.io/p$id"><div>GIF</div></a><a href="/g/u/p$id/add-to-collection">Add to collection</a>
+        fun c(id: Int) = """<div class="cell"><a href="https://u.itch.io/p$id">${if (id == 2) "<div>GIF</div>" else ""}</a><a href="/g/u/p$id/add-to-collection">Add to collection</a>
             <div><a href="https://u.itch.io/p$id">Asset pack $id</a><span>$$id.99</span></div></div>"""
         val l = ListingExtractor.extract("<div>" + (1..5).joinToString("") { c(it) } + "</div>", "https://itch.io/game-assets").listings
         assertEquals((1..5).map { "Asset pack $it" }, l.map { it.title }); assertEquals("https://u.itch.io/p1", l[0].url); assertEquals(199L, l[0].priceMinor)
