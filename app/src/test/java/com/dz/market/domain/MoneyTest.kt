@@ -13,7 +13,7 @@ class MoneyTest {
     @Test fun shortDecimal() = assertEquals(1_250L, MoneyParser.toMinor("12,5"))
     @Test fun arabicIndicDigits() = assertEquals(4_500_000L, MoneyParser.toMinor("٤٥٠٠٠"))
     @Test fun invalid() { assertNull(MoneyParser.toMinor("abc")); assertNull(MoneyParser.toMinor("")); assertNull(MoneyParser.toMinor("-5")) }
-    @Test fun formatWhole() = assertEquals("45 000 DZD", MoneyFormat.format(4_500_000))
-    @Test fun formatCents() = assertEquals("12 500,50 DZD", MoneyFormat.format(1_250_050))
+    @Test fun formatWhole() = assertEquals("\u206645\u00A0000\u00A0DZD\u2069", MoneyFormat.format(4_500_000))
+    @Test fun formatCents() = assertEquals("\u206612\u00A0500,50\u00A0DZD\u2069", MoneyFormat.format(1_250_050))
     @Test fun inputRoundTrip() { assertEquals("450", MoneyFormat.toInput(45_000)); assertEquals("450.05", MoneyFormat.toInput(45_005)) }
 }

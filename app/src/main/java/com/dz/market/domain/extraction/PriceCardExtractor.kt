@@ -21,17 +21,26 @@ object PriceCardExtractor {
     fun extract(doc: Document): List<ExtractedListing> {
         val body = doc.clone().also { it.setBaseUri(doc.baseUri()) }.body()
         body.select("script,style,noscript,template,nav,footer,del,s,strike,[role=deletion]").remove()
-        val prices = priceElements(body)
-        if (prices.size < 2) return emptyList()
+        // السعر القديم المشطوب بـ CSS يجاور الجديد في صندوق صغير: نعدّهما منتجاً واحداً
+        val groups = priceElements(body).groupByTo(LinkedHashMap()) { priceBox(it, body) }
+        if (groups.size < 2) return emptyList()
 
         val count = IdentityHashMap<Element, Int>()
-        for (p in prices) { var e: Element? = p; while (e != null) { count[e] = (count[e] ?: 0) + 1; e = e.parent() } }
-
-        return prices.mapNotNull { p ->
-            var card = p
+        for (g in groups.keys) { var e: Element? = g; while (e != null) { count[e] = (count[e] ?: 0) + 1; e = e.parent() } }
+        val cards = groups.keys.map { g ->
+            var card = g
             while (true) { val up = card.parent() ?: break; if (up === body || count[up] != 1) break; card = up }
-            val priced = PriceText.findPriced(p.text()).first()
-            val title = titleOf(card, p) ?: return@mapNotNull null
+            card
+        }
+        val candidates = groups.keys.zip(cards).map { (g, c) -> titleCandidates(c, g) }
+        // نص يتكرر في بطاقات كثيرة ("Add to collection"، "En stock") زر أو شارة وليس اسم منتج
+        val repeated = candidates.flatMap { it.toSet() }.groupingBy { it }.eachCount().filterValues { it >= 3 && it * 10 > cards.size * 3 }.keys
+
+        return groups.entries.mapIndexedNotNull { i, (_, prices) ->
+            val card = cards[i]
+            val title = candidates[i].firstOrNull { it !in repeated } ?: return@mapIndexedNotNull null
+            val all = prices.map { PriceText.findPriced(it.text()).first() }
+            val priced = all.filter { it.currency == all[0].currency }.minBy { it.minor }
             ExtractedListing(
                 title = title.take(300), url = urlOf(card, title) ?: doc.location(),
                 priceMinor = priced.minor, currency = priced.currency,
@@ -39,6 +48,20 @@ object PriceCardExtractor {
                 brand = null, seller = null, availability = Availability.UNKNOWN
             )
         }.distinctBy { it.url + "|" + it.title }
+    }
+
+    /** أكبر حاوية حول السعر لا تضم إلا أسعاراً وكلمات قليلة مثل "En stock". */
+    private fun priceBox(price: Element, body: Element): Element {
+        var box = price
+        while (true) {
+            val up = box.parent() ?: break
+            val t = up.text()
+            if (up === body || t.length > 60) break
+            val found = PriceText.findPriced(t)
+            if (found.size > 3 || t.count { it.isLetter() } - found.size * 3 > 12) break
+            if (found.size > 1) box = up else { if (up.children().size > 1 && t.length > found.sumOf { it.length } + 12) break; box = up }
+        }
+        return if (PriceText.findPriced(box.text()).size > 1) box else price
     }
 
     /** أصغر عنصر نصّه سعر واحد مع عملته (مع هامش قصير مثل "≈ 1 million"). */
@@ -59,13 +82,12 @@ object PriceCardExtractor {
         return out
     }
 
-    private fun titleOf(card: Element, price: Element): String? {
-        card.selectFirst(HEADINGS)?.text()?.trim()?.takeIf(::looksLikeTitle)?.let { return it }
+    private fun titleCandidates(card: Element, price: Element): List<String> {
         val skip = price.allElements.toSet()
-        card.allElements.firstOrNull { it !in skip && looksLikeTitle(it.ownText().trim()) }?.let { return it.ownText().trim() }
-        return card.select("a[title],a[aria-label],button[aria-label],img[alt]").firstNotNullOfOrNull { e ->
-            listOf("title", "aria-label", "alt").map { e.attr(it).trim() }.firstOrNull(::looksLikeTitle)
-        }
+        val heading = card.select(HEADINGS).map { it.text().trim() }
+        val leaves = card.allElements.filter { it !in skip }.map { it.ownText().trim() }
+        val attrs = card.select("a[title],a[aria-label],button[aria-label],img[alt]").flatMap { e -> listOf("title", "aria-label", "alt").map { e.attr(it).trim() } }
+        return (heading + leaves + attrs).filter(::looksLikeTitle)
     }
 
     private fun looksLikeTitle(s: String) =

@@ -8,6 +8,7 @@ import com.dz.market.core.designsystem.DzTheme
 import com.dz.market.domain.calculator.*
 import com.dz.market.domain.model.AppCurrency
 import com.dz.market.domain.model.ProductKind
+import com.dz.market.domain.util.MoneyFormat
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +33,7 @@ class CalculatorFormTest {
         show(ProductKind.PHYSICAL)
         rule.onNodeWithText("Save this calculation").performScrollTo().assertIsNotEnabled()
         type("Purchase price per unit", "3000"); type("Selling price", "5000"); type("Orders sent", "10")
-        rule.onNodeWithText("20 000 DZD").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(MoneyFormat.format(2_000_000)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("40.0%").assertExists()
         rule.onNodeWithText("Save this calculation").performScrollTo().assertIsEnabled()
     }
@@ -55,13 +56,13 @@ class CalculatorFormTest {
     @Test fun digitalSubscription() {
         show(ProductKind.DIGITAL)
         type("Monthly subscription price", "1000"); type("Active subscribers", "10")
-        rule.onNodeWithText("120 000 DZD").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(MoneyFormat.format(12_000_000)).performScrollTo().assertIsDisplayed()
     }
 
     @Test @Config(qualifiers = "ar") fun arabicRenders() {
         show(ProductKind.PHYSICAL)
         type("سعر الشراء للوحدة", "5000"); type("سعر البيع", "3000")
-        rule.onAllNodesWithText("-2 000 DZD").onFirst().performScrollTo().assertIsDisplayed()
+        rule.onAllNodesWithText(MoneyFormat.format(-200_000)).onFirst().performScrollTo().assertIsDisplayed()
     }
 
     @Test fun changingOutputKeepsTypedCurrency() {

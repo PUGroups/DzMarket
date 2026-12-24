@@ -299,7 +299,7 @@
     <string name="v_no_data">No listings on this page</string>
     <string name="review_real">Checked: real listings with prices</string>
     <string name="review_real_unmatched">Checked: real shop, but products have no direct link to match prices</string>
-    <string name="review_terms">Real data, but its terms forbid automatic extraction. Open a listing there and share it to this app.</string>
+    <string name="review_terms">Its terms forbid automatic extraction. Open a listing there and share it to this app.</string>
     <string name="review_closed">Closed: it stopped operating in Algeria</string>
     <string name="review_no_listings">No listings on its website</string>
     <string name="review_suspicious">Outdated catalogue and contradictory information: prices are not reliable</string>

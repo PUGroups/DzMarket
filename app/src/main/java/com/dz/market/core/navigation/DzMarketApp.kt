@@ -82,7 +82,7 @@ fun DzMarketApp(shared: SharedListing? = null, onSharedHandled: () -> Unit = {})
                 PermanentDrawerSheet(Modifier.width(280.dp)) { DrawerItems(selected, go) }
             }) {
                 Scaffold(topBar = { Bar(titleRes, isEdit, { nav.popBackStack() }, null) }) { pad ->
-                    DzNavHost(nav, go, openEdit, Modifier.padding(pad))
+                    DzNavHost(nav, go, openEdit, Modifier.padding(pad).consumeWindowInsets(pad))
                 }
             }
         } else {
@@ -99,11 +99,11 @@ fun DzMarketApp(shared: SharedListing? = null, onSharedHandled: () -> Unit = {})
                                 NavigationBarItem(
                                     selected = selected == d, onClick = { go(d) },
                                     icon = { Icon(d.icon, null) },
-                                    label = { Text(stringResource(d.title), maxLines = 1) })
+                                    label = { Text(stringResource(d.shortTitle), maxLines = 1) })
                             }
                         }
                     }
-                ) { pad -> DzNavHost(nav, go, openEdit, Modifier.padding(pad)) }
+                ) { pad -> DzNavHost(nav, go, openEdit, Modifier.padding(pad).consumeWindowInsets(pad)) }
             }
         }
     }

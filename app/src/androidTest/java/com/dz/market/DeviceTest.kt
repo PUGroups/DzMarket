@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.dz.market.core.datastore.SecretName
 import com.dz.market.core.datastore.SecretStore
 import com.dz.market.core.navigation.Dest
+import com.dz.market.core.network.WebViewRenderer
 import com.dz.market.domain.report.*
 import com.dz.market.feature.reports.PdfWriter
 import kotlinx.coroutines.flow.first
@@ -76,14 +77,18 @@ class DeviceTest {
             dump("LISTING", "SELECT sourceId, priceMinor, currency, quality, title, url FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings) WHERE n<=12")
             dump("SNAP", "SELECT sourceId, length(json), substr(json,1,220) FROM source_snapshots")
         }
+        // نص الصفحة كما يراه المتصفح الخفي، لتشخيص موقع لا يُستخرج منه شيء
+        val html = runBlocking { runCatching { WebViewRenderer(ctx).render("https://www.websoog.com/websoog-app/?lang=fr#/offers").html }.getOrElse { it.toString() } }
+        val at = Regex("""\\d DA""").find(html)?.range?.first ?: -1
+        Log.i("DZTEST", "HTML websoog | ${html.length} | $at"); (if (at < 0) html.takeLast(3000) else html.substring((at - 2500).coerceAtLeast(0), (at + 900).coerceAtMost(html.length))).chunked(900).forEach { Log.i("DZTEST", "HTML | $it") }
         assertTrue("no source was checked", db { it.rows("SELECT 1 FROM monitored_sources WHERE lastCheckedAt IS NOT NULL").isNotEmpty() })
     }
 
     @Test fun t4_everyScreenInArabic() {
         seed()
-        ctx.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags("ar")
+        ctx.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags("ar-DZ")
         Thread.sleep(1_500)
-        val ar = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(java.util.Locale("ar")) })
+        val ar = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(java.util.Locale("ar", "DZ")) })
         ActivityScenario.launch<MainActivity>(Intent(ctx, MainActivity::class.java)).use {
             Dest.entries.forEachIndexed { i, d ->
                 rule.onNodeWithContentDescription(ar.getString(R.string.nav_menu)).performClick(); rule.waitForIdle()
@@ -96,7 +101,7 @@ class DeviceTest {
                     Dest.Calculator -> pick(ar.getString(R.string.calc_from_product) + ": …", "Samsung Galaxy A15 128")
                     else -> {}
                 }
-                shot("%02d_%s".format(i + 2, d.route))
+                shot(String.format(java.util.Locale.US, "%02d_%s", i + 2, d.route))
                 if (d == Dest.Calculator) { rule.onNodeWithText(ar.getString(R.string.calc_save)).performScrollTo(); shot("30_calculator_result") }
                 if (d == Dest.Suppliers) { rule.onAllNodesWithText(ar.getString(R.string.sup_compare)).onFirst().performClick(); shot("31_offers") }
                 if (d == Dest.Discovery) { rule.onNodeWithText(ar.getString(R.string.disc_tab_sources)).performClick(); shot("32_sites") }

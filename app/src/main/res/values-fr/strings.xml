@@ -299,7 +299,7 @@
     <string name="v_no_data">Aucune annonce sur cette page</string>
     <string name="review_real">Vérifié : vraies annonces avec prix</string>
     <string name="review_real_unmatched">Vérifié : vraie boutique, mais sans lien direct pour comparer les prix</string>
-    <string name="review_terms">Données réelles, mais ses conditions interdisent l\'extraction automatique. Ouvrez une annonce puis partagez-la vers cette application.</string>
+    <string name="review_terms">Ses conditions interdisent l\'extraction automatique. Ouvrez une annonce puis partagez-la vers cette application.</string>
     <string name="review_closed">Fermé : activité arrêtée en Algérie</string>
     <string name="review_no_listings">Aucune annonce sur son site</string>
     <string name="review_suspicious">Catalogue ancien et informations contradictoires : prix peu fiables</string>

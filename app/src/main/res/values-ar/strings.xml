@@ -299,7 +299,7 @@
     <string name="v_no_data">لا توجد إعلانات في هذه الصفحة</string>
     <string name="review_real">فُحص: إعلانات حقيقية بأسعار</string>
     <string name="review_real_unmatched">فُحص: متجر حقيقي، لكن منتجاته بلا رابط مباشر لمطابقة السعر</string>
-    <string name="review_terms">بيانات حقيقية، لكن شروطه تمنع الاستخراج الآلي. افتح الإعلان هناك ثم شاركه مع هذا التطبيق.</string>
+    <string name="review_terms">شروطه تمنع الجمع الآلي. افتح الإعلان هناك ثم شاركه مع هذا التطبيق.</string>
     <string name="review_closed">مغلق: أوقف نشاطه في الجزائر</string>
     <string name="review_no_listings">لا توجد إعلانات على موقعه</string>
     <string name="review_suspicious">كتالوج قديم ومعلومات متناقضة: أسعاره غير موثوقة</string>

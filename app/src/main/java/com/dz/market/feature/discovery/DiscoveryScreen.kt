@@ -156,7 +156,7 @@ private fun SourcesTab(vm: DiscoveryViewModel) {
                         stringResource(m.review.labelRes), style = MaterialTheme.typography.bodyMedium,
                         color = when (m.review) {
                             SiteReview.REAL_DATA, SiteReview.REAL_UNMATCHED -> Color(0xFF2E7D32)
-                            SiteReview.NOT_REVIEWED -> MaterialTheme.colorScheme.onSurfaceVariant
+                            SiteReview.NOT_REVIEWED, SiteReview.TERMS_FORBID, SiteReview.API_ONLY -> MaterialTheme.colorScheme.onSurfaceVariant
                             else -> MaterialTheme.colorScheme.error
                         }
                     )

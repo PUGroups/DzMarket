@@ -25,9 +25,11 @@ object PdfWriter {
         val fill = Paint().apply { color = Color.rgb(0, 105, 92) }; val line = Paint().apply { color = Color.LTGRAY; strokeWidth = .5f }
 
         var number = 0; var page: PdfDocument.Page? = null; var y = 0f
+        val dir = if (rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR
+        // كل الخلايا تبدأ من جهة اللغة نفسها، حتى الاسم اللاتيني داخل جدول عربي
         fun layout(s: String, p: TextPaint, w: Float, lines: Int) = StaticLayout.Builder.obtain(s, 0, s.length, p, w.toInt().coerceAtLeast(8))
-            .setTextDirection(if (rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setMaxLines(lines).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
+            .setTextDirection(dir)
+            .setAlignment(if (dir.isRtl(s, 0, s.length) == rtl) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_OPPOSITE).setMaxLines(lines).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
         fun Canvas.put(l: StaticLayout, x: Float, top: Float) { save(); translate(x, top); l.draw(this); restore() }
         fun newPage() {
             page?.let(doc::finishPage)

@@ -51,13 +51,14 @@ object MoneyParser {
 }
 
 object MoneyFormat {
+    /** معزول الاتجاه (LRI…PDI) وبمسافات غير قابلة للكسر: وإلا ظهر "38 500 DZD" مقلوباً داخل جملة عربية. */
     fun format(minor: Long, currency: String = "DZD"): String {
         val neg = minor < 0
         val a = abs(minor)
-        val major = (a / 100).toString().reversed().chunked(3).joinToString(" ").reversed()
+        val major = (a / 100).toString().reversed().chunked(3).joinToString("\u00A0").reversed()
         val cents = (a % 100).toInt()
         val body = if (cents == 0) major else "$major,${cents.toString().padStart(2, '0')}"
-        return (if (neg) "-" else "") + body + " " + currency
+        return "\u2066" + (if (neg) "-" else "") + body + "\u00A0" + currency + "\u2069"
     }
 
     /** قيمة قابلة للتعديل داخل حقل نصي. */

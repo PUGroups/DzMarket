@@ -53,6 +53,20 @@ class DataQualityTest {
         assertEquals("https://y.dz/a/", l[0].url); assertEquals("Bracelet Intelligent M3", l[1].title)
     }
 
+    @Test fun repeatedButtonsAreNotTitles() { // itch.io: زر يسبق العنوان في كل بطاقة
+        fun c(id: Int) = """<div class="cell"><a href="https://u.itch.io/p$id"><div>GIF</div></a><a href="/g/u/p$id/add-to-collection">Add to collection</a>
+            <div><a href="https://u.itch.io/p$id">Asset pack $id</a><span>$$id.99</span></div></div>"""
+        val l = ListingExtractor.extract("<div>" + (1..5).joinToString("") { c(it) } + "</div>", "https://itch.io/game-assets").listings
+        assertEquals((1..5).map { "Asset pack $it" }, l.map { it.title }); assertEquals("https://u.itch.io/p1", l[0].url); assertEquals(199L, l[0].priceMinor)
+    }
+
+    @Test fun oldAndNewPriceInOneBox() { // websoog: السعر القديم مشطوب بـ CSS، والبطاقة أزرار بلا روابط
+        fun c(t: String, now: String, old: String) = """<div><div><button aria-label="$t"></button><div>-48%</div></div><div><button><div>$t</div><div>Connecteurs</div></button>
+            <div><div><div>$now DA</div><div><span>$old DA</span></div><div><i></i><div>En stock</div></div></div><button aria-label="Ajouter au panier"></button></div></div></div>"""
+        val l = ListingExtractor.extract("<div>" + c("Gaine thermique 530 pcs", "980", "1 900") + c("Potentiomètre 15mm", "55", "65") + c("SUNSHINE SS-109 Cutter", "580", "650") + "</div>", "https://w.dz/").listings
+        assertEquals(listOf("Gaine thermique 530 pcs" to 98_000L, "Potentiomètre 15mm" to 5_500L, "SUNSHINE SS-109 Cutter" to 58_000L), l.map { it.title to it.priceMinor })
+    }
+
     @Test fun singlePriceOrPlainPageIsNotAList() {
         assertEquals(ExtractionMethod.NONE, ListingExtractor.extract("<main><h1>X</h1><p>500 DA</p></main>", "https://x.dz").method)
         assertEquals(ExtractionMethod.NONE, ListingExtractor.extract("webserver is functioning normally", "https://x.com").method) // batolis.com
