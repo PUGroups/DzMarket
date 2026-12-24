@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.dz.market.R
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -32,9 +34,11 @@ class SourceMonitorViewModel @Inject constructor(
     val events = dao.events().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun checkNow(id: String? = null) = SourceMonitorWorker.runNow(ctx, id)
     fun ack(id: Long) = viewModelScope.launch { dao.acknowledge(id) }
-    fun addSource(name: String, url: String, css: String, price: Boolean) = viewModelScope.launch {
-        val id = name.lowercase().replace(Regex("\\W+"), "_")
-        dao.upsertSource(MonitoredSourceEntity(id, name, url))
+    fun addSource(name: String, url: String, css: String, price: Boolean, renderJs: Boolean, waitSel: String) = viewModelScope.launch {
+        // الاسم العربي لا يصلح معرّفاً، لذلك نضيف جزءاً عشوائياً لمنع التصادم
+        val slug = name.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifBlank { "src" }
+        val id = slug + "_" + java.util.UUID.randomUUID().toString().take(6)
+        dao.upsertSource(MonitoredSourceEntity(id, name, url, renderJs = renderJs, waitSelector = waitSel.trim().ifBlank { null }))
         if (css.isNotBlank()) dao.insertRule(SelectorRuleEntity(sourceId = id, name = "items", css = css,
             type = if (price) com.dz.market.feature.sourcemonitor.domain.ValueType.PRICE else com.dz.market.feature.sourcemonitor.domain.ValueType.TEXT))
         SourceMonitorWorker.runNow(ctx, id)
@@ -80,22 +84,31 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
             }
         }
     }
-    if (showAdd) AddSourceDialog({ showAdd = false }) { n, u, c, p -> vm.addSource(n, u, c, p); showAdd = false }
+    if (showAdd) AddSourceDialog({ showAdd = false }) { n, u, c, p, r, w -> vm.addSource(n, u, c, p, r, w); showAdd = false }
 }
 
 @Composable
-private fun AddSourceDialog(onDismiss: () -> Unit, onAdd: (String, String, String, Boolean) -> Unit) {
+private fun AddSourceDialog(onDismiss: () -> Unit, onAdd: (String, String, String, Boolean, Boolean, String) -> Unit) {
     var name by remember { mutableStateOf("") }; var url by remember { mutableStateOf("") }
     var css by remember { mutableStateOf("") }; var price by remember { mutableStateOf(true) }
+    var render by remember { mutableStateOf(false) }; var wait by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = { onAdd(name, url, css, price) }, enabled = name.isNotBlank() && url.startsWith("http")) { Text("إضافة") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
-        title = { Text("مصدر جديد") },
+        confirmButton = {
+            TextButton(onClick = { onAdd(name, url, css, price, render, wait) },
+                enabled = name.isNotBlank() && (url.startsWith("https://") || url.startsWith("http://"))) { Text(stringResource(R.string.src_add)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(stringResource(R.string.src_add_title)) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(name, { name = it }, label = { Text("الاسم") })
-            OutlinedTextField(url, { url = it }, label = { Text("رابط صفحة القائمة") })
-            OutlinedTextField(css, { css = it }, label = { Text("CSS selector للعناصر (مثال: .price)") })
-            Row { Checkbox(price, { price = it }); Text("القيمة سعر", Modifier.padding(top = 12.dp)) }
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.src_name)) })
+            OutlinedTextField(url, { url = it }, label = { Text(stringResource(R.string.src_url)) })
+            OutlinedTextField(css, { css = it }, label = { Text(stringResource(R.string.src_selector)) })
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Checkbox(price, { price = it }); Text(stringResource(R.string.src_value_is_price)) }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Checkbox(render, { render = it }); Text(stringResource(R.string.src_render_js)) }
+            if (render) {
+                OutlinedTextField(wait, { wait = it }, label = { Text(stringResource(R.string.src_wait_selector)) })
+                Text(stringResource(R.string.src_render_note), style = MaterialTheme.typography.bodySmall)
+            }
         } })
 }
 

@@ -12,7 +12,10 @@ data class MonitoredSourceEntity(
     val intervalHours: Int = 12,
     val enabled: Boolean = true,
     val lastCheckedAt: Long? = null,
-    val healthScore: Int = 100            // 100 سليم … 0 معطّل
+    val healthScore: Int = 100,
+    /** true = تحميل الصفحة عبر المتصفح الخفي (WebView) لتنفيذ JavaScript */
+    val renderJs: Boolean = false,
+    val waitSelector: String? = null
 )
 
 @Entity(tableName = "selector_rules", indices = [Index("sourceId")])

@@ -159,4 +159,13 @@
     <string name="cat_hosting_domains">Hébergement et domaines</string>
     <string name="cat_digital_marketing">Services de marketing digital</string>
     <string name="cat_other_digital">Autres produits numériques</string>
+    <string name="src_add_title">Nouvelle source</string>
+    <string name="src_add">Ajouter</string>
+    <string name="src_name">Nom</string>
+    <string name="src_url">URL de la page de liste</string>
+    <string name="src_selector">Sélecteur CSS des éléments (ex. .price)</string>
+    <string name="src_value_is_price">La valeur est un prix</string>
+    <string name="src_render_js">Exécuter JavaScript (navigateur masqué)</string>
+    <string name="src_wait_selector">Attendre le sélecteur (facultatif)</string>
+    <string name="src_render_note">Plus lent ; consomme plus de données et de batterie. Pas pour les sites protégés par connexion. Les captchas ne sont jamais contournés.</string>
 </resources>

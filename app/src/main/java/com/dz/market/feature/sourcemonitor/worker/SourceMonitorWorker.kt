@@ -20,7 +20,8 @@ import java.util.concurrent.TimeUnit
 @HiltWorker
 class SourceMonitorWorker @AssistedInject constructor(
     @Assisted ctx: Context, @Assisted params: WorkerParameters,
-    private val dao: SourceMonitorDao, private val client: OkHttpClient
+    private val dao: SourceMonitorDao, private val client: OkHttpClient,
+    private val renderer: com.dz.market.core.network.WebViewRenderer
 ) : CoroutineWorker(ctx, params) {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -44,9 +45,18 @@ class SourceMonitorWorker @AssistedInject constructor(
                 "robots.txt يمنع الوصول الآلي لهذا المسار. لن يتم السحب — استخدم API رسمي أو الإدخال اليدوي.")), null)
             return
         }
-        val (status, body) = get(s.url)
+        val fetched = try {
+            if (s.renderJs) renderer.render(s.url, s.waitSelector).let { Triple(it.status, it.finalUrl, it.html) }
+            else get(s.url).let { Triple(it.first, s.url, it.second) }
+        } catch (e: Exception) {
+            // الإلغاء الحقيقي للعمل يُعاد رميه؛ أما انتهاء المهلة وأخطاء الشبكة فتُسجَّل كتغيير في المصدر
+            if (e is kotlin.coroutines.cancellation.CancellationException && e !is kotlinx.coroutines.TimeoutCancellationException) throw e
+            save(s, now, listOf(ChangeFinding(ChangeType.HTTP_ERROR, Severity.MAJOR, "تعذّر تحميل الصفحة: ${e.javaClass.simpleName}")), null)
+            return
+        }
+        val (status, finalUrl, body) = fetched
         val rules = dao.rules(s.sourceId).map { SelectorRule(it.name, it.css, it.attr, it.type) }
-        val snap = StructureFingerprinter.build(s.sourceId, s.url, status, s.url, body, rules, robots, now)
+        val snap = StructureFingerprinter.build(s.sourceId, s.url, status, finalUrl, body, rules, robots, now)
         val prev = dao.lastSnapshot(s.sourceId)?.let { runCatching { json.decodeFromString<PageSnapshot>(it.json) }.getOrNull() }
         save(s, now, ChangeDetector.compare(prev, snap), snap)
     }

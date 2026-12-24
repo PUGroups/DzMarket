@@ -159,4 +159,13 @@
     <string name="cat_hosting_domains">Hosting &amp; domains</string>
     <string name="cat_digital_marketing">Digital marketing services</string>
     <string name="cat_other_digital">Other downloadable products</string>
+    <string name="src_add_title">Add source</string>
+    <string name="src_add">Add</string>
+    <string name="src_name">Name</string>
+    <string name="src_url">List page URL</string>
+    <string name="src_selector">Items CSS selector (e.g. .price)</string>
+    <string name="src_value_is_price">The value is a price</string>
+    <string name="src_render_js">Run JavaScript (hidden browser)</string>
+    <string name="src_wait_selector">Wait for selector (optional)</string>
+    <string name="src_render_note">Slower; uses more data and battery. Not for login-protected sites. Captchas are never bypassed.</string>
 </resources>

@@ -159,4 +159,13 @@
     <string name="cat_hosting_domains">الاستضافة والنطاقات</string>
     <string name="cat_digital_marketing">خدمات التسويق الرقمي</string>
     <string name="cat_other_digital">منتجات رقمية أخرى</string>
+    <string name="src_add_title">مصدر جديد</string>
+    <string name="src_add">إضافة</string>
+    <string name="src_name">الاسم</string>
+    <string name="src_url">رابط صفحة القائمة</string>
+    <string name="src_selector">CSS selector للعناصر (مثال: .price)</string>
+    <string name="src_value_is_price">القيمة سعر</string>
+    <string name="src_render_js">تشغيل JavaScript (متصفح خفي)</string>
+    <string name="src_wait_selector">انتظر ظهور selector (اختياري)</string>
+    <string name="src_render_note">أبطأ ويستهلك بيانات وبطارية أكثر. ليس للمواقع التي تتطلب تسجيل دخول. لا يتم تجاوز captcha أبداً.</string>
 </resources>

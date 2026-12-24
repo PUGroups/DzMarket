@@ -24,3 +24,16 @@ KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD ثم `git tag v0.3.0
 
 ## المرحلة التالية
 المرحلة 4: حاسبات الأرباح (مادي/رقمي) وجدول أسعار الصرف.
+
+## المتصفح الخفي (WebView)
+عند إضافة مصدر في «مراقب المصادر» فعّل «تشغيل JavaScript (متصفح خفي)» للمواقع التي تُحمّل منتجاتها بـ JavaScript، واختر selector تنتظره (اختياري).
+- لا يظهر في أي شاشة، الصور محجوبة، http(s) فقط، مهلة 25 ثانية، يُدمَّر بعد كل صفحة.
+- لا يحلّ captcha ولا يتجاوز أي حماية: صفحة التحدّي تُسجَّل «محجوب».
+- المواقع التي تتطلب تسجيل دخول تبقى يدوية أو CSV.
+> بعد هذا التحديث تغيّر مخطط قاعدة البيانات (ما زال v1): احذف أي نسخة سابقة من التطبيق قبل التثبيت.
+
+## الرفع إلى GitHub (المستودع DzMarket، الفرع main)
+1) أنشئ مستودعاً فارغاً باسم DzMarket على GitHub (بدون README).
+2) من داخل مجلد المشروع: `./push-to-github.sh https://github.com/<اسمك>/DzMarket.git`
+   أو يدوياً: git init -b main && git add -A && git commit -m "init" && git remote add origin <الرابط> && git push -u origin main
+3) كلمة المرور عند الطلب = Personal Access Token. لا ترسله لأحد.
