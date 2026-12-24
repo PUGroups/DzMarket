@@ -51,7 +51,7 @@ class MarketContext @Inject constructor(
         if (ids.isEmpty()) return "No product selected."
         val now = System.currentTimeMillis(); val found = discovery.observeAll().first(); val sites = markets.all().associate { it.id to it.name }
         val t = rates.tables.first().let { m -> RateType.entries.mapNotNull { m[it] } }
-        return ids.mapNotNull { products.getById(it) }.joinToString("\n\n") { p ->
+        return ids.mapNotNull { products.getById(it) }.map { p ->
             fun m(v: Long?) = v?.let { MoneyFormat.format(it, p.currency) } ?: "missing"
             val st = PriceStatsCalculator.compute(history.observeBetween(p.id, p.currency, now - 90L * 24 * 3600 * 1000, now).first().map { PricePoint(it.recordedAt, it.priceMinor) })
             val c = CompetitionAnalyzer.analyze(competitors(p, p.name, found, listings.observeForProduct(p.id).first(), t, sites), p.sellingPriceMinor, now)
@@ -66,7 +66,7 @@ class MarketContext @Inject constructor(
                 appendLine(if (c.listings == 0) "Competing listings seen by the app: none (this is missing data, not low competition)" else "Competing listings seen by the app (imported, not sales): ${c.listings}, sellers ${c.sellers}, min ${m(c.minMinor)}, median ${m(c.medianMinor)}, max ${m(c.maxMinor)}")
                 if (lic != null) append("License: ${lic.type}, commercial use ${lic.commercialUse}, resale ${lic.resale}")
             }.trim()
-        }
+        }.joinToString("\n\n")
     }
 }
 

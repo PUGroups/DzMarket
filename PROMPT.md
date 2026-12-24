@@ -27,7 +27,7 @@ Only exception: a hidden, off-screen WebView may be used as a rendering engine f
 
 ## 0. CURRENT PROJECT STATE (read first, then continue; do NOT restart)
 
-A real Android Studio project already exists (single Gradle module `app`, package `com.dz.market`). Phases 1, 2, 3 and 4 are done:
+A real Android Studio project already exists (single Gradle module `app`, package `com.dz.market`). All 9 phases are built; what remains is testing on a real phone and a signed release:
 
 - Clean Architecture packages: core/{database, network, designsystem, navigation}, domain, data, feature/*.
 - Hilt, Room v1, Navigation Compose, WorkManager (HiltWorkerFactory), Material 3 dark/light theme.
@@ -39,11 +39,13 @@ A real Android Studio project already exists (single Gradle module `app`, packag
 - Phase 2 (DONE): physical and digital product screens (add, edit, archive, search, category filter, 5 sorts, image from URL), localized category names (ar/fr/en), digital license/offer fields (resale never assumed), extra Room tables (suppliers, digital_vendors, marketplaces, listings, offers, licenses) with DAOs but no UI yet.
 - Phase 3: price-history screen with a native Canvas chart (no third-party chart library), ranges 24h/7d/30d/90d/6m/12m/custom, min/max/avg/change, anomaly detection (sudden jump, MAD outlier), manual price entry, CSV import. Products are archived, never deleted, so history is kept.
 - Phase 4 (DONE): physical and digital profit calculators (`domain/calculator`, pure Kotlin + BigDecimal), every amount in its own currency (DZD/EUR/USD), exchange rates entered by the user only (append-only table, OFFICIAL and PARALLEL kept separate, no default rate), prefill from a product, saved calculations (open/delete). Products now have an editable currency.
-- Phase 5 (first part): a marketplace catalog (28 sites from section 5) is seeded on first launch with a default policy (AUTO_PROBE / API_KEY_REQUIRED / MANUAL_ONLY). AUTO_PROBE sites get one polite home-page probe that records the real status (ACTIVE / REACHABLE / BLOCKED / DISALLOWED_BY_ROBOTS / ERROR). A generic extractor reads schema.org JSON-LD and microdata, or user-supplied selectors, into discovered_listings (with an append-only price table). The Discovery screen lists collected items and can turn one into a product. The change detector also flags a drop or a method change in extraction. Not built yet: official-API connectors.
-- Phase 5 (second part, DONE): standing user rule: ALWAYS verify that sources give real information. (1) The Algerian sites were opened and their robots.txt and terms read on 2026-12-24; results in docs/SITES.md and MarketplaceSeeder.reviews. Ouedkniss and Kloufi FORBID automatic extraction: never add a connector for them without written permission; listings enter through Android Share, manual entry or CSV. (2) Every check classifies each price (PriceSanity: fake, ambiguous, sudden jump) and never stores an untrusted one, opens 2 sample listing pages to match the price (DetailVerifier), and gives the source a verdict (CONFIRMED / UNPROVEN / STALE / SUSPECT / NO_DATA). (3) Goods-type monitoring (section 19) with a rule per source. (4) PriceCardExtractor finds items by price + currency, without CSS classes. The digital and trend sites are NOT reviewed yet.
-- Room is version 3 (MIGRATION_1_2 also accepts both old shapes of version 1; MIGRATION_2_3 adds site reviews, listing quality, goods rules and observations). The exported schema is in `app/schemas`. Every later schema change needs a new version, a Migration, a test in MigrationTest and the exported schema committed (CI prints a warning if it is missing).
+- Phase 5 (first part): a marketplace catalog (28 sites from section 5) is seeded on first launch with a default policy (AUTO_PROBE / API_KEY_REQUIRED / MANUAL_ONLY). AUTO_PROBE sites get one polite home-page probe that records the real status (ACTIVE / REACHABLE / BLOCKED / DISALLOWED_BY_ROBOTS / ERROR). A generic extractor reads schema.org JSON-LD and microdata, or user-supplied selectors, into discovered_listings (with an append-only price table). The Discovery screen lists collected items and can turn one into a product. The change detector also flags a drop or a method change in extraction. Official API: Envato Market search (user token). Etsy and Udemy APIs are not built.
+- Phase 5 (second part, DONE): standing user rule: ALWAYS verify that sources give real information. (1) The Algerian sites were opened and their robots.txt and terms read on 2026-12-24; results in docs/SITES.md and MarketplaceSeeder.reviews. Ouedkniss and Kloufi FORBID automatic extraction: never add a connector for them without written permission; listings enter through Android Share, manual entry or CSV. (2) Every check classifies each price (PriceSanity: fake, ambiguous, sudden jump) and never stores an untrusted one, opens 2 sample listing pages to match the price (DetailVerifier), and gives the source a verdict (CONFIRMED / UNPROVEN / STALE / SUSPECT / NO_DATA). (3) Goods-type monitoring (section 19) with a rule per source. (4) PriceCardExtractor finds items by price + currency, without CSS classes. The digital sites were reviewed too: only itch.io may be collected automatically. The 3 trend sites and Fiverr are not reviewed.
+- Room is version 4 (MIGRATION_3_4 adds supplier_offers and watchlist_items; MIGRATION_1_2 also accepts both old shapes of version 1; MIGRATION_2_3 adds site reviews, listing quality, goods rules and observations). The exported schema is in `app/schemas`. Every later schema change needs a new version, a Migration, a test in MigrationTest and the exported schema committed (CI prints a warning if it is missing).
 - A source with an unacknowledged CRITICAL event is paused: no scheduled checks and no saved listings until the user acknowledges it. "Check now" still works.
 - Prices in different currencies are never compared, charted or averaged together.
+- Phases 6-8 (DONE): comparison (up to 10), suppliers with offers ranked in DZD, competition analysis (TitleMatch + CompetitionAnalyzer; null level = no data), watchlists with target price, notifications (MarketAlerts writes to the table first), reports (PDF drawn natively, xlsx and CSV written without libraries), trends from the app's own listings (needs 2 weeks of history), AI analyst (Anthropic or any OpenAI-compatible service, user's key, the exact data sent is visible), keys encrypted with Android Keystore (SecretStore), settings in DataStore, backup/restore of the database file.
+- Phase 9: launcher icon, scrollable drawer, content descriptions, CI also builds the minified release. NOT done: tests on a device, TalkBack pass, performance measurements.
 - Room and Compose tests run on the JVM with Robolectric (typing inside an AlertDialog does not idle there: test dialogs through the ViewModel).
 
 - Decision: collection is on-device only. There is no backend.
@@ -54,7 +56,7 @@ Rules for continuing:
 - Keep package structure, naming and the version catalog (`gradle/libs.versions.toml`).
 - Every database change needs a Room Migration and an exported schema. Never use `fallbackToDestructiveMigration`.
 - Deliver one phase at a time (section 21), compiling and tested, before starting the next.
-- Screens that are not built yet must show the honest "coming in the next phase" screen. Never add fake buttons or fake data.
+- Never add fake buttons or fake data.
 
 ---
 
@@ -695,11 +697,11 @@ Build incrementally. Finish, compile and test each phase before the next. After 
 - Phase 2 (DONE): physical and digital product screens (add, edit, delete, search, filter, sort, images), localized category names, remaining Room entities (categories, marketplaces, listings, suppliers, vendors, offers, licenses) with migrations.
 - Phase 3 (DONE): price history screen with real interactive charts, ranges, lowest/highest/average and anomaly detection; manual price entry and CSV import.
 - Phase 4 (DONE): profit calculators (physical and digital, DZD/EUR/USD) with unit tests; exchange-rate table.
-- Phase 5 (DONE except official-API connectors; digital sites still to review): goods-type monitoring (section 19); on-device connector framework (WorkManager, per-source limits, status reporting) with manual URL entry and CSV import; first 3 to 5 sources chosen by the user.
-- Phase 6: price comparison (up to 10 products), suppliers, competition analysis, watchlists, notifications screen.
-- Phase 7: reports and exports (PDF, CSV, Excel-compatible).
-- Phase 8: encrypted storage for the user's API keys, AI analyst (user's own key), trends from permitted sources, database backup and restore.
-- Phase 9: polish, accessibility, performance, instrumented tests, release.
+- Phase 5 (DONE): goods-type monitoring (section 19); on-device connector framework (WorkManager, per-source limits, status reporting) with manual URL entry and CSV import; first 3 to 5 sources chosen by the user.
+- Phase 6 (DONE): price comparison (up to 10 products), suppliers, competition analysis, watchlists, notifications screen.
+- Phase 7 (DONE): reports and exports (PDF, CSV, Excel-compatible).
+- Phase 8 (DONE): encrypted storage for the user's API keys, AI analyst (user's own key), trends from permitted sources, database backup and restore.
+- Phase 9 (PARTLY DONE, see section 0): polish, accessibility, performance, instrumented tests, release.
 
 ---
 
