@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dz.market.R
+import com.dz.market.core.designsystem.*
 import com.dz.market.core.navigation.Dest
 
 @Composable
@@ -46,7 +47,7 @@ private fun StatCard(label: Int, value: Int, modifier: Modifier, onClick: () -> 
 
 @Composable
 private fun SourcesCard(s: DashboardState, onClick: () -> Unit) {
-    val color = when { s.avgHealth >= 80 -> Color(0xFF2E7D32); s.avgHealth >= 40 -> Color(0xFFF9A825); else -> Color(0xFFC62828) }
+    val color = healthColor(s.avgHealth)
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.dash_sources), style = MaterialTheme.typography.titleMedium)

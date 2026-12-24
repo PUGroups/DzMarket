@@ -25,6 +25,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.dz.market.R
+import com.dz.market.core.designsystem.*
 import com.dz.market.core.database.entity.DiscoveredListingEntity
 import com.dz.market.core.database.entity.MarketplaceEntity
 import com.dz.market.core.designsystem.DropdownField
@@ -115,13 +116,13 @@ private fun ListingCard(l: DiscoveredListingEntity, siteName: String?, onOpen: (
                     Text(
                         stringResource(R.string.disc_change, String.format(Locale.US, "%+.1f", it)),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (it < 0) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error
+                        color = if (it < 0) okColor else MaterialTheme.colorScheme.error
                     )
                 }
                 Text(
                     stringResource(l.quality.labelRes), style = MaterialTheme.typography.bodySmall,
                     color = when {
-                        l.quality == ListingQuality.CONFIRMED -> Color(0xFF2E7D32)
+                        l.quality == ListingQuality.CONFIRMED -> okColor
                         l.quality.trusted || l.quality == ListingQuality.NO_PRICE -> MaterialTheme.colorScheme.onSurfaceVariant
                         else -> MaterialTheme.colorScheme.error
                     }
@@ -156,7 +157,7 @@ private fun SourcesTab(vm: DiscoveryViewModel) {
                     Text(
                         stringResource(m.review.labelRes), style = MaterialTheme.typography.bodyMedium,
                         color = when (m.review) {
-                            SiteReview.REAL_DATA, SiteReview.REAL_UNMATCHED -> Color(0xFF2E7D32)
+                            SiteReview.REAL_DATA, SiteReview.REAL_UNMATCHED -> okColor
                             SiteReview.NOT_REVIEWED, SiteReview.TERMS_FORBID, SiteReview.API_ONLY -> MaterialTheme.colorScheme.onSurfaceVariant
                             else -> MaterialTheme.colorScheme.error
                         }
@@ -202,9 +203,10 @@ private fun statusRes(s: String) = when (s) {
     else -> R.string.status_unverified
 }
 
+@Composable
 private fun statusColor(s: String) = when (s) {
-    "ACTIVE" -> Color(0xFF2E7D32)
-    "REACHABLE" -> Color(0xFFF9A825)
-    "BLOCKED", "DISALLOWED_BY_ROBOTS", "ERROR" -> Color(0xFFC62828)
-    else -> Color.Gray
+    "ACTIVE" -> okColor
+    "REACHABLE" -> warnColor
+    "BLOCKED", "DISALLOWED_BY_ROBOTS", "ERROR" -> MaterialTheme.colorScheme.error
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
 }

@@ -148,7 +148,7 @@ class MigrationTest {
         assertEquals(28, all.size)
         assertEquals("MANUAL_ONLY" to SiteReview.TERMS_FORBID, all.getValue("ouedkniss").let { it.policy to it.review })
         val on = d.enabledSources().map { it.sourceId }
-        assertTrue("dlaladz_browse" in on && "websoog_offers" in on && "homecenter_home" in on && "itch_assets" in on)
+        assertTrue("dlaladz_browse" !in on && "websoog_offers" in on && "homecenter_home" in on && "itch_assets" in on)
         assertTrue(on.none { it.startsWith("ouedkniss") || it.startsWith("kloufi") || it.startsWith("jumia") || it.startsWith("batolis") || it.startsWith("gumroad") || it.startsWith("appsumo") })
         db.close()
     }

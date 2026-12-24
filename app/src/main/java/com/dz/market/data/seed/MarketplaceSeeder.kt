@@ -54,18 +54,18 @@ class MarketplaceSeeder @Inject constructor(
         Entry("tiktok_creative_center", "TikTok Creative Center", "https://ads.tiktok.com/business/creativecenter/", null, "MANUAL_ONLY")
     )
 
-    private data class Review(val id: String, val policy: String, val result: SiteReview)
+    private data class Review(val id: String, val policy: String, val result: SiteReview, val at: Long = REVIEW_DATE)
 
     /**
      * مراجعة فعلية لبيانات المواقع وشروطها (REVIEW_DATE؛ التفاصيل والمصادر في docs/SITES.md):
      * Ouedkniss: المادة 9 من الشروط تمنع أي استخراج دون إذن كتابي. Kloufi: القسمان 8 و13 يمنعان الاستخراج الآلي.
-     * Dlaladz: نحو 36 إعلاناً حقيقياً، بعضها بأسعار وهمية يستبعدها PriceSanity. Websoog: متجر حقيقي يعمل بـ JavaScript.
+     * Dlaladz: إعلانات حقيقية، لكن المادة 5 من شروطه (dlaladz.com/terms) تمنع الأدوات الآلية. Websoog: متجر حقيقي يعمل بـ JavaScript.
      * Jumia: غادرت الجزائر في فبراير 2026. Batolis: صفحة خادم فارغة. Bazaria: صفحة تعريف بلا إعلانات.
      * Alger Bazar: هواتف 2019-2021 بصورة مكيّف لكل المنتجات، ونص يقول إن المتجر في تولوز. HomeCenter: لا يستجيب.
      */
     private val reviews = listOf(
         Review("ouedkniss", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("kloufi", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
-        Review("dlaladz", "AUTO_PROBE", SiteReview.REAL_DATA), Review("websoog", "AUTO_PROBE", SiteReview.REAL_UNMATCHED),
+        Review("dlaladz", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW), Review("websoog", "AUTO_PROBE", SiteReview.REAL_UNMATCHED, SECOND_REVIEW),
         Review("jumia_dz", "MANUAL_ONLY", SiteReview.CLOSED), Review("batolis", "MANUAL_ONLY", SiteReview.NO_LISTINGS),
         Review("bazaria", "MANUAL_ONLY", SiteReview.NO_LISTINGS), Review("alger_bazar", "MANUAL_ONLY", SiteReview.SUSPICIOUS),
         Review("homecenter", "AUTO_PROBE", SiteReview.UNREACHABLE),
@@ -76,12 +76,13 @@ class MarketplaceSeeder @Inject constructor(
         Review("etsy", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("udemy", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
         Review("skillshare", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("producthunt", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
         Review("appsumo", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("unity_asset_store", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
-        Review("unreal_marketplace", "MANUAL_ONLY", SiteReview.REPLACED), Review("itch_io", "AUTO_PROBE", SiteReview.REAL_DATA)
+        Review("unreal_marketplace", "MANUAL_ONLY", SiteReview.REPLACED), Review("itch_io", "AUTO_PROBE", SiteReview.REAL_DATA),
+        Review("fiverr", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW), Review("tiktok_creative_center", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW),
+        Review("google_trends", "MANUAL_ONLY", SiteReview.MANUAL_TOOL, SECOND_REVIEW), Review("facebook_ads_library", "MANUAL_ONLY", SiteReview.MANUAL_TOOL, SECOND_REVIEW)
     )
 
     /** صفحات إعلانات فُتحت فعلاً ووُجدت فيها منتجات بأسعار. */
     private val listingPages = listOf(
-        MonitoredSourceEntity(sourceId = "dlaladz_browse", name = "Dlaladz", url = "https://dlaladz.com/browse", marketplaceId = "dlaladz"),
         MonitoredSourceEntity(sourceId = "websoog_offers", name = "Websoog", url = "https://www.websoog.com/websoog-app/?lang=fr#/offers", marketplaceId = "websoog", renderJs = true),
         MonitoredSourceEntity(sourceId = "itch_assets", name = "itch.io", url = "https://itch.io/game-assets", marketplaceId = "itch_io")
     )
@@ -96,7 +97,7 @@ class MarketplaceSeeder @Inject constructor(
                     MonitoredSourceEntity(sourceId = "${e.id}_home", name = e.name, url = e.url, marketplaceId = e.id, renderJs = e.renderJs)
                 )
         }
-        for (r in reviews) if (markets.applyReview(r.id, r.policy, r.result, REVIEW_DATE) > 0) {
+        for (r in reviews) if (markets.applyReview(r.id, r.policy, r.result, r.at) > 0) {
             added = true
             // الصفحة الرئيسية لا تكفي حين توجد صفحة إعلانات مؤكدة، والموقع غير الصالح لا يُطرق بابه
             when (r.result) {
@@ -111,5 +112,6 @@ class MarketplaceSeeder @Inject constructor(
 
     private companion object {
         const val REVIEW_DATE = 1_798_070_400_000L // 2026-12-24 UTC
+        const val SECOND_REVIEW = 1_798_156_800_000L // 2026-12-25 UTC
     }
 }

@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -16,7 +16,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.dz.market.R
+import com.dz.market.core.designsystem.*
 import com.dz.market.feature.sourcemonitor.data.*
+import com.dz.market.feature.sourcemonitor.domain.Finding
 import com.dz.market.feature.sourcemonitor.worker.SourceMonitorWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -59,6 +61,7 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
     val goodsRules by vm.goodsRules.collectAsStateWithLifecycle()
     var goodsFor by remember { mutableStateOf<String?>(null) }
     var showAdd by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
     val fmt = remember { DateFormat.getDateTimeInstance() }
 
     Scaffold(floatingActionButton = {
@@ -111,8 +114,8 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
                     )
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("${e.severity} • ${e.type} • ${e.sourceId}", style = MaterialTheme.typography.labelMedium)
-                        Text(e.message)
+                        Text(stringResource(severityRes(e.severity)) + " · " + (sources.firstOrNull { it.sourceId == e.sourceId }?.name ?: e.sourceId) + " · " + fmt.format(Date(e.detectedAt)), style = MaterialTheme.typography.labelMedium)
+                        Text(Finding.render(e.message) { id, a -> ctx.getString(id, *a) })
                         if (!e.acknowledged) TextButton(onClick = { vm.ack(e) }) { Text(stringResource(R.string.sm_ack)) }
                     }
                 }
@@ -125,4 +128,4 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
     if (showAdd) SourceDialog(fixedName = null, onDismiss = { showAdd = false }) { vm.addSource(it); showAdd = false }
 }
 
-private fun healthColor(h: Int) = when { h >= 80 -> Color(0xFF2E7D32); h >= 40 -> Color(0xFFF9A825); else -> Color(0xFFC62828) }
+private fun severityRes(s: String) = when (s) { "CRITICAL" -> R.string.sev_critical; "MAJOR" -> R.string.sev_major; else -> R.string.sev_minor }

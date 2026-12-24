@@ -95,5 +95,7 @@ enum class SiteReview(@StringRes val labelRes: Int, val blocksCollection: Boolea
     TERMS_FORBID(R.string.review_terms, true), CLOSED(R.string.review_closed, true),
     NO_LISTINGS(R.string.review_no_listings), SUSPICIOUS(R.string.review_suspicious),
     REPLACED(R.string.review_replaced, true), API_ONLY(R.string.review_api_only, true),
+    /** أداة بحث بلا واجهة رسمية متاحة: تُفتح يدوياً فقط. */
+    MANUAL_TOOL(R.string.review_manual_tool, true),
     UNREACHABLE(R.string.review_unreachable), NOT_REVIEWED(R.string.review_none)
 }

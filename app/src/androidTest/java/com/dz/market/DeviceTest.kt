@@ -9,6 +9,8 @@ import android.graphics.pdf.PdfRenderer
 import android.os.LocaleList
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -17,7 +19,6 @@ import com.dz.market.core.datastore.SecretName
 import com.dz.market.core.datastore.SecretStore
 import com.dz.market.core.navigation.Dest
 import com.dz.market.domain.util.MoneyFormat
-import com.dz.market.core.network.WebViewRenderer
 import com.dz.market.domain.report.*
 import com.dz.market.feature.reports.PdfWriter
 import kotlinx.coroutines.flow.first
@@ -78,23 +79,23 @@ class DeviceTest {
             dump("LISTING", "SELECT sourceId, priceMinor, currency, quality, title, url FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings) WHERE n<=12")
             dump("SNAP", "SELECT sourceId, length(json), substr(json,1,220) FROM source_snapshots")
         }
-        // نص الصفحة كما يراه المتصفح الخفي، لتشخيص موقع لا يُستخرج منه شيء
-        val html = runBlocking { runCatching { WebViewRenderer(ctx).render("https://www.websoog.com/websoog-app/?lang=fr#/offers").html }.getOrElse { it.toString() } }
-        val at = Regex("""\\d DA""").find(html)?.range?.first ?: -1
-        Log.i("DZTEST", "HTML websoog | ${html.length} | $at"); (if (at < 0) html.takeLast(3000) else html.substring((at - 2500).coerceAtLeast(0), (at + 900).coerceAtMost(html.length))).chunked(900).forEach { Log.i("DZTEST", "HTML | $it") }
         assertTrue("no source was checked", db { it.rows("SELECT 1 FROM monitored_sources WHERE lastCheckedAt IS NOT NULL").isNotEmpty() })
     }
 
-    @Test fun t4_everyScreenInArabic() {
-        seed()
-        ctx.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags("ar-DZ")
-        Thread.sleep(1_500)
-        val ar = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(java.util.Locale("ar", "DZ")) })
+    @Test fun t4_everyScreenInArabic() { seed(); tour(0, "ar-DZ", dark = false) }
+    @Test fun t5_everyScreenDark() = tour(40, "ar-DZ", dark = true)
+    @Test fun t6_everyScreenInFrench() = tour(70, "fr-DZ", dark = false)
+
+    private fun tour(base: Int, tag: String, dark: Boolean) {
+        ctx.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
+        inst.uiAutomation.executeShellCommand("cmd uimode night " + if (dark) "yes" else "no").close()
+        Thread.sleep(2_000)
+        val ar = ctx.createConfigurationContext(android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(tag)) })
         ActivityScenario.launch<MainActivity>(Intent(ctx, MainActivity::class.java)).use {
             Dest.entries.forEachIndexed { i, d ->
                 rule.onNodeWithContentDescription(ar.getString(R.string.nav_menu)).performClick(); rule.waitForIdle()
                 rule.onAllNodesWithText(ar.getString(d.title)).onLast().performScrollTo()
-                if (i == 0) shot("01_drawer")
+                if (i == 0) shot(base + 1, "drawer")
                 rule.onAllNodesWithText(ar.getString(d.title)).onLast().performClick(); rule.waitForIdle()
                 when (d) { // نفتح ما لا يظهر إلا بعد اختيار منتج
                     Dest.Competition -> pick(ar.getString(R.string.ph_product) + ": …", "Samsung Galaxy A15 128")
@@ -102,18 +103,29 @@ class DeviceTest {
                     Dest.Calculator -> pick(ar.getString(R.string.calc_from_product) + ": …", "Samsung Galaxy A15 128")
                     else -> {}
                 }
-                shot(String.format(java.util.Locale.US, "%02d_%s", i + 2, d.route))
-                if (d == Dest.Calculator) { rule.onNodeWithText(ar.getString(R.string.calc_save)).performScrollTo(); shot("30_calculator_result") }
-                if (d == Dest.Suppliers) { rule.onAllNodesWithText(ar.getString(R.string.sup_compare)).onFirst().performClick(); shot("31_offers") }
-                if (d == Dest.Discovery) { rule.onNodeWithText(ar.getString(R.string.disc_tab_sources)).performClick(); shot("32_sites") }
+                shot(base + i + 2, d.route); unlabeled(d.route)
+                if (d == Dest.Calculator) { rule.onNodeWithText(ar.getString(R.string.calc_save)).performScrollTo(); shot(base + 20, "calculator_result") }
+                if (d == Dest.Suppliers) { rule.onAllNodesWithText(ar.getString(R.string.sup_compare)).onFirst().performClick(); shot(base + 21, "offers") }
+                if (d == Dest.Discovery) { rule.onNodeWithText(ar.getString(R.string.disc_tab_sources)).performClick(); shot(base + 22, "sites") }
+                if (d == Dest.SourceMonitor) { rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText(ar.getString(R.string.sm_log))); rule.onRoot().performTouchInput { swipeUp() }; shot(base + 23, "log") }
             }
         }
+    }
+
+    /** زر بلا اسم لا يستطيع قارئ الشاشة نطقه. */
+    private fun unlabeled(screen: String) {
+        val bad = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { n ->
+            val c = n.config
+            c.getOrNull(SemanticsProperties.Text).isNullOrEmpty() && c.getOrNull(SemanticsProperties.ContentDescription).isNullOrEmpty() && c.getOrNull(SemanticsProperties.EditableText) == null
+        }
+        bad.forEach { Log.i("DZTEST", "A11Y | $screen | no label | ${it.boundsInRoot}") }
+        assertTrue("$screen: ${bad.size} controls without a label", bad.isEmpty())
     }
 
     private fun pick(button: String, option: String) {
         rule.onNodeWithText(button).performClick(); rule.waitForIdle(); rule.onAllNodesWithText(option).onLast().performClick(); rule.waitForIdle()
     }
-    private fun shot(name: String) { rule.waitForIdle(); Thread.sleep(900); save(name, inst.uiAutomation.takeScreenshot()) }
+    private fun shot(n: Int, name: String) { rule.waitForIdle(); Thread.sleep(900); save(String.format(java.util.Locale.US, "%02d_%s", n, name), inst.uiAutomation.takeScreenshot()) }
 
     private fun seed() = db { d ->
         val now = System.currentTimeMillis(); val day = 86_400_000L

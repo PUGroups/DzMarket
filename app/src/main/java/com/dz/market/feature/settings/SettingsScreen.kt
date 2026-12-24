@@ -1,5 +1,7 @@
 package com.dz.market.feature.settings
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import com.dz.market.domain.util.Bidi
 import android.content.Context
 import android.content.Intent
@@ -82,7 +84,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             if (Build.VERSION.SDK_INT >= 33) OutlinedButton({ runCatching { ctx.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", ctx.packageName, null))) } }) { Text(stringResource(R.string.set_language)) }
 
             Header(R.string.set_collection)
-            Row(full, verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.set_wifi), Modifier.weight(1f)); Switch(s.wifiOnly, { vm.save(s.copy(wifiOnly = it)) }) }
+            Row(full.toggleable(s.wifiOnly, role = Role.Switch) { vm.save(s.copy(wifiOnly = it)) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.set_wifi), Modifier.weight(1f)); Switch(s.wifiOnly, null) }
             DropdownField(stringResource(R.string.set_hours), s.checkHours.toString(), listOf(6, 12, 24, 48), { it.toString() }, { vm.save(s.copy(checkHours = it)) }, full)
             DropdownField(stringResource(R.string.set_alert), Bidi.ltr("${s.alertPercent}%"), listOf(2, 5, 10, 20), { "$it%" }, { vm.save(s.copy(alertPercent = it)) }, full)
 

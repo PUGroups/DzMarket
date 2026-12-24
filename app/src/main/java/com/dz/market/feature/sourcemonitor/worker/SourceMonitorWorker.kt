@@ -56,7 +56,7 @@ class SourceMonitorWorker @AssistedInject constructor(
         val site = markets.all().firstOrNull { it.id == s.marketplaceId || sameSite(it.baseUrl, s.url) }
         if (site?.review?.blocksCollection == true) {
             save(s, now, listOf(ChangeFinding(ChangeType.TERMS_FORBIDDEN, Severity.CRITICAL,
-                "${site.name}: شروط الموقع تمنع الجمع الآلي أو أنه مغلق. شارك الإعلان مع التطبيق يدوياً أو استعمل CSV.")), null)
+                Finding.TERMS.text(site.name))), null)
             return
         }
         val origin = URI(s.url).let { "${it.scheme}://${it.rawAuthority}" }
@@ -64,7 +64,7 @@ class SourceMonitorWorker @AssistedInject constructor(
 
         if (!robotsAllow(robots, s.url)) {
             save(s, now, listOf(ChangeFinding(ChangeType.ROBOTS_DISALLOWED, Severity.CRITICAL,
-                "robots.txt يمنع الوصول الآلي لهذا المسار. لن يتم السحب — استخدم API رسمي أو الإدخال اليدوي.")), null)
+                Finding.ROBOTS.text())), null)
             return
         }
         val fetched = try {
@@ -72,7 +72,7 @@ class SourceMonitorWorker @AssistedInject constructor(
         } catch (e: Exception) {
             // الإلغاء الحقيقي للعمل يُعاد رميه؛ أما انتهاء المهلة وأخطاء الشبكة فتُسجَّل كتغيير في المصدر
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
-            save(s, now, listOf(ChangeFinding(ChangeType.HTTP_ERROR, Severity.MAJOR, "تعذّر تحميل الصفحة: ${e.javaClass.simpleName}")), null)
+            save(s, now, listOf(ChangeFinding(ChangeType.HTTP_ERROR, Severity.MAJOR, Finding.LOAD_FAILED.text(e.javaClass.simpleName))), null)
             return
         }
         val (status, finalUrl, body) = fetched
@@ -140,7 +140,7 @@ class SourceMonitorWorker @AssistedInject constructor(
             if (v != ListingQuality.PLAUSIBLE) discovery.setQuality(s.sourceId, item, v)
         }
         if (mismatched > confirmed) out += ChangeFinding(ChangeType.PRICE_MISMATCH, Severity.MAJOR,
-            "سعر القائمة لا يطابق سعر صفحة الإعلان في $mismatched من $sampled عيّنات.")
+            Finding.MISMATCH.text(mismatched, sampled))
 
         val history = dao.observations(s.sourceId)
         val hash = StructureFingerprinter.sha(SourceVerdicts.contentKey(items))
@@ -149,7 +149,7 @@ class SourceMonitorWorker @AssistedInject constructor(
         val fake = quality.values.count { !it.trusted && it != ListingQuality.NO_PRICE }
         val verdict = SourceVerdicts.decide(items.size, items.size - fake, confirmed, mismatched, hash, now, history.map { PastCheck(it.checkedAt, it.contentHash) })
         if (verdict == SourceVerdict.SUSPECT && history.firstOrNull()?.verdict != SourceVerdict.SUSPECT) out += ChangeFinding(ChangeType.DATA_SUSPECT, Severity.MAJOR,
-            "بيانات مشبوهة: $fake من ${items.size} إعلاناً بسعر وهمي أو غامض، أو أن العيّنات لا تطابق صفحاتها.")
+            Finding.SUSPECT.text(fake, items.size))
 
         val goods = GoodsMonitor.observe(items.map { it.title }, dao.goodsRule(s.sourceId)?.toRule(), GoodsMonitor.headingOf(html))
         val before = history.firstOrNull { it.total > 0 }?.let {
@@ -157,9 +157,9 @@ class SourceMonitorWorker @AssistedInject constructor(
         }
         val drift = GoodsMonitor.drift(before, goods)
         if (GoodsDrift.SECTION_CONTENT_CHANGED in drift) out += ChangeFinding(ChangeType.GOODS_TYPE_CHANGED, Severity.MAJOR,
-            "تغيّر محتوى القسم: السلع المتوقعة نزلت من ${before?.matchPercent}% إلى ${goods.matchPercent}%.")
-        else if (GoodsDrift.DISTRIBUTION_CHANGED in drift) out += ChangeFinding(ChangeType.GOODS_TYPE_CHANGED, Severity.MINOR, "تغيّر توزيع أنواع السلع في الصفحة بشكل كبير.")
-        if (GoodsDrift.HEADING_CHANGED in drift) out += ChangeFinding(ChangeType.SECTION_CHANGED, Severity.MINOR, "تغيّر عنوان القسم من «${before?.heading}» إلى «${goods.heading ?: "—"}».")
+            Finding.GOODS.text(before?.matchPercent, goods.matchPercent))
+        else if (GoodsDrift.DISTRIBUTION_CHANGED in drift) out += ChangeFinding(ChangeType.GOODS_TYPE_CHANGED, Severity.MINOR, Finding.GOODS_MIX.text())
+        if (GoodsDrift.HEADING_CHANGED in drift) out += ChangeFinding(ChangeType.SECTION_CHANGED, Severity.MINOR, Finding.HEADING.text(before?.heading, goods.heading ?: "—"))
 
         dao.insertObservation(SourceObservationEntity(
             sourceId = s.sourceId, checkedAt = now, total = items.size, trusted = trusted, sampled = sampled, confirmed = confirmed,

@@ -24,6 +24,7 @@ import com.dz.market.domain.market.AlertRules
 import com.dz.market.domain.market.PriceAlert
 import com.dz.market.domain.model.DataOrigin
 import com.dz.market.domain.util.MoneyFormat
+import com.dz.market.feature.sourcemonitor.domain.Finding
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -51,7 +52,7 @@ class MarketAlerts @Inject constructor(
         post("NEW_PRODUCTS", ctx.getString(R.string.alert_new), ctx.getString(R.string.alert_new_body, source, count), ("new$source").hashCode())
 
     suspend fun onSourceChange(sourceId: String, name: String, message: String) =
-        post("SOURCE", ctx.getString(R.string.alert_source, name), message, sourceId.hashCode())
+        post("SOURCE", ctx.getString(R.string.alert_source, name), Finding.render(message) { id, a -> ctx.getString(id, *a) }, sourceId.hashCode())
 
     private suspend fun post(type: String, title: String, body: String, id: Int) {
         dao.insert(NotificationEntity(type = type, title = title, body = body))

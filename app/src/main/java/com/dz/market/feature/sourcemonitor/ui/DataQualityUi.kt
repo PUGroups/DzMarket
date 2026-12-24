@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.dz.market.R
+import com.dz.market.core.designsystem.*
 import com.dz.market.core.designsystem.DropdownField
 import com.dz.market.domain.model.PhysicalCategory
 import com.dz.market.domain.quality.SourceVerdict
@@ -26,7 +27,7 @@ internal fun ObservationSummary(list: List<SourceObservationEntity>) {
         Text(
             stringResource(last.verdict.labelRes), style = MaterialTheme.typography.bodyMedium,
             color = when (last.verdict) {
-                SourceVerdict.CONFIRMED -> Color(0xFF2E7D32)
+                SourceVerdict.CONFIRMED -> okColor
                 SourceVerdict.UNPROVEN, SourceVerdict.NO_DATA -> MaterialTheme.colorScheme.onSurfaceVariant
                 else -> MaterialTheme.colorScheme.error
             }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 private val Dark = darkColorScheme(
     primary = Color(0xFF4FD1C5), onPrimary = Color(0xFF00201D),
@@ -29,3 +30,9 @@ private val Light = lightColorScheme(
 @Composable
 fun DzTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
     MaterialTheme(colorScheme = if (darkTheme) Dark else Light, content = content)
+
+private val isDark @Composable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
+/** ألوان الحالة بتباين كافٍ في الوضعين. */
+val okColor: Color @Composable get() = if (isDark) Color(0xFF7BD88F) else Color(0xFF2E7D32)
+val warnColor: Color @Composable get() = if (isDark) Color(0xFFF9C74F) else Color(0xFF9A6A00)
+@Composable fun healthColor(h: Int): Color = when { h >= 80 -> okColor; h >= 40 -> warnColor; else -> MaterialTheme.colorScheme.error }
