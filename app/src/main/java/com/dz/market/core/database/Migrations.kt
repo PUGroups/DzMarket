@@ -43,3 +43,19 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
             false
         }
 }
+
+/** مراجعة المواقع، جودة كل إعلان، قواعد نوع السلع، ونتيجة كل فحص. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `marketplaces` ADD COLUMN `review` TEXT NOT NULL DEFAULT 'NOT_REVIEWED'")
+        db.execSQL("ALTER TABLE `marketplaces` ADD COLUMN `reviewedAt` INTEGER")
+        db.execSQL("ALTER TABLE `discovered_listings` ADD COLUMN `quality` TEXT NOT NULL DEFAULT 'UNCHECKED'")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `source_category_rules` (`sourceId` TEXT NOT NULL, `categoryKey` TEXT,
+            `includeWords` TEXT NOT NULL, `excludeWords` TEXT NOT NULL, PRIMARY KEY(`sourceId`))""")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `source_observations` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `sourceId` TEXT NOT NULL, `checkedAt` INTEGER NOT NULL, `total` INTEGER NOT NULL, `trusted` INTEGER NOT NULL,
+            `sampled` INTEGER NOT NULL, `confirmed` INTEGER NOT NULL, `contentHash` TEXT NOT NULL, `verdict` TEXT NOT NULL,
+            `matchPercent` INTEGER, `distribution` TEXT NOT NULL, `heading` TEXT)""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_source_observations_sourceId_checkedAt` ON `source_observations` (`sourceId`, `checkedAt`)")
+    }
+}

@@ -88,3 +88,11 @@ object Categories {
     }
     fun labelRes(kind: ProductKind, key: String): Int? = options(kind).firstOrNull { it.key == key }?.labelRes
 }
+
+/** نتيجة مراجعة بشرية للموقع: هل بياناته حقيقية وهل تسمح شروطه بالجمع الآلي؟ */
+enum class SiteReview(@StringRes val labelRes: Int, val blocksCollection: Boolean = false) {
+    REAL_DATA(R.string.review_real), REAL_UNMATCHED(R.string.review_real_unmatched),
+    TERMS_FORBID(R.string.review_terms, true), CLOSED(R.string.review_closed, true),
+    NO_LISTINGS(R.string.review_no_listings), SUSPICIOUS(R.string.review_suspicious),
+    UNREACHABLE(R.string.review_unreachable), NOT_REVIEWED(R.string.review_none)
+}

@@ -11,9 +11,10 @@ import com.dz.market.feature.sourcemonitor.data.*
         SupplierEntity::class, DigitalVendorEntity::class, MarketplaceEntity::class, ListingEntity::class,
         OfferEntity::class, LicenseEntity::class, DiscoveredListingEntity::class, DiscoveredPriceEntity::class,
         MonitoredSourceEntity::class, SelectorRuleEntity::class, SnapshotEntity::class, ChangeEventEntity::class,
-        ExchangeRateEntity::class, ProfitCalculationEntity::class
+        ExchangeRateEntity::class, ProfitCalculationEntity::class,
+        SourceCategoryRuleEntity::class, SourceObservationEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class DzDatabase : RoomDatabase() {

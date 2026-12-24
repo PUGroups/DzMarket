@@ -2,6 +2,7 @@ package com.dz.market.core.database.entity
 
 import androidx.room.*
 import com.dz.market.domain.model.*
+import com.dz.market.domain.quality.ListingQuality
 import java.util.UUID
 
 /** المبالغ تُخزَّن بالوحدة الصغرى (سنتيم) لتفادي أخطاء الفاصلة العائمة. */
@@ -97,7 +98,9 @@ data class MarketplaceEntity(
     /** AUTO_PROBE / API_KEY_REQUIRED / MANUAL_ONLY */
     val policy: String = "MANUAL_ONLY",
     /** UNVERIFIED / ACTIVE / REACHABLE / BLOCKED / DISALLOWED_BY_ROBOTS / ERROR (نتيجة آخر فحص حقيقي) */
-    val status: String = "UNVERIFIED"
+    val status: String = "UNVERIFIED",
+    val review: SiteReview = SiteReview.NOT_REVIEWED,
+    val reviewedAt: Long? = null
 )
 
 @Entity(
@@ -168,7 +171,8 @@ data class DiscoveredListingEntity(
     val lastSeenAt: Long,
     val previousPriceMinor: Long? = null,
     val changePercent: Double? = null,
-    val productId: String? = null
+    val productId: String? = null,
+    val quality: ListingQuality = ListingQuality.UNCHECKED
 )
 
 /** أسعار صرف أدخلها المستخدم. إضافة فقط: آخر سجل لكل (عملة، نوع) هو الساري. */

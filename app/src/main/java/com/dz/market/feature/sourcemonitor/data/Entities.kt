@@ -1,6 +1,8 @@
 package com.dz.market.feature.sourcemonitor.data
 
 import androidx.room.*
+import com.dz.market.domain.quality.GoodsRule
+import com.dz.market.domain.quality.SourceVerdict
 import com.dz.market.feature.sourcemonitor.domain.ValueType
 import kotlinx.coroutines.flow.Flow
 
@@ -40,8 +42,41 @@ data class ChangeEventEntity(
     val acknowledged: Boolean = false
 )
 
+/** ما يتوقعه المستخدم في هذه الصفحة. الكلمات مفصولة بفواصل. */
+@Entity(tableName = "source_category_rules")
+data class SourceCategoryRuleEntity(
+    @PrimaryKey val sourceId: String, val categoryKey: String? = null,
+    val includeWords: String = "", val excludeWords: String = ""
+) {
+    fun toRule(): GoodsRule? {
+        fun split(s: String) = s.split(',', '،').map { it.trim() }.filter { it.isNotEmpty() }
+        return GoodsRule(categoryKey, split(includeWords), split(excludeWords)).takeIf { it.categoryKey != null || it.include.isNotEmpty() }
+    }
+}
+
+/** نتيجة كل فحص: صدق البيانات ونوع السلع. إضافة فقط ليرى المستخدم التغيّر عبر الزمن. */
+@Entity(tableName = "source_observations", indices = [Index("sourceId", "checkedAt")])
+data class SourceObservationEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sourceId: String, val checkedAt: Long,
+    val total: Int, val trusted: Int, val sampled: Int, val confirmed: Int,
+    val contentHash: String, val verdict: SourceVerdict,
+    val matchPercent: Int? = null,
+    /** JSON: مفتاح الفئة → عدد الإعلانات */
+    val distribution: String = "{}",
+    val heading: String? = null
+)
+
 @Dao
 interface SourceMonitorDao {
+    @Query("SELECT * FROM source_category_rules") fun goodsRules(): Flow<List<SourceCategoryRuleEntity>>
+    @Query("SELECT * FROM source_category_rules WHERE sourceId = :id") suspend fun goodsRule(id: String): SourceCategoryRuleEntity?
+    @Upsert suspend fun upsertGoodsRule(r: SourceCategoryRuleEntity)
+    @Insert suspend fun insertObservation(o: SourceObservationEntity)
+    @Query("SELECT * FROM source_observations WHERE sourceId = :id ORDER BY checkedAt DESC, id DESC LIMIT 60") suspend fun observations(id: String): List<SourceObservationEntity>
+    @Query("SELECT * FROM source_observations WHERE checkedAt > :since ORDER BY checkedAt DESC, id DESC") fun observationsSince(since: Long): Flow<List<SourceObservationEntity>>
+    @Query("UPDATE monitored_sources SET enabled = 0 WHERE marketplaceId = :marketplaceId") suspend fun disableAllOf(marketplaceId: String)
+    @Query("UPDATE monitored_sources SET enabled = 0 WHERE sourceId = :sourceId") suspend fun disable(sourceId: String)
     @Query("SELECT * FROM monitored_sources ORDER BY name") fun sources(): Flow<List<MonitoredSourceEntity>>
     @Query("SELECT * FROM monitored_sources WHERE enabled = 1") suspend fun enabledSources(): List<MonitoredSourceEntity>
     @Upsert suspend fun upsertSource(s: MonitoredSourceEntity)

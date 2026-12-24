@@ -12,7 +12,7 @@ data class ExtractedListing(
     val imageUrl: String?, val brand: String?, val seller: String?, val availability: Availability
 )
 
-enum class ExtractionMethod { JSON_LD, MICRODATA, SELECTORS, NONE }
+enum class ExtractionMethod { JSON_LD, MICRODATA, SELECTORS, PRICE_CARDS, NONE }
 data class ExtractionResult(val method: ExtractionMethod, val listings: List<ExtractedListing>)
 
 /** قواعد المستخدم: selector الحاوية، وselectors العنوان والسعر نسبةً إلى الحاوية. */
@@ -31,9 +31,15 @@ object ListingExtractor {
             if (r.isNotEmpty()) return ExtractionResult(ExtractionMethod.SELECTORS, r.take(limit))
         }
         val ld = runCatching { fromJsonLd(doc, pageUrl) }.getOrDefault(emptyList())
-        if (ld.isNotEmpty()) return ExtractionResult(ExtractionMethod.JSON_LD, ld.take(limit))
+        if (ld.size > 1) return ExtractionResult(ExtractionMethod.JSON_LD, ld.take(limit))
         val md = runCatching { fromMicrodata(doc) }.getOrDefault(emptyList())
-        if (md.isNotEmpty()) return ExtractionResult(ExtractionMethod.MICRODATA, md.take(limit))
+        if (md.size > 1) return ExtractionResult(ExtractionMethod.MICRODATA, md.take(limit))
+        val cards = runCatching { PriceCardExtractor.extract(doc) }.getOrDefault(emptyList())
+        // منتج واحد في JSON-LD مع عدة بطاقات = صفحة قائمة تصف منتجاً واحداً فقط: البطاقات أصدق
+        if (cards.size >= 3 || (cards.isNotEmpty() && ld.isEmpty() && md.isEmpty()))
+            return ExtractionResult(ExtractionMethod.PRICE_CARDS, cards.take(limit))
+        if (ld.isNotEmpty()) return ExtractionResult(ExtractionMethod.JSON_LD, ld)
+        if (md.isNotEmpty()) return ExtractionResult(ExtractionMethod.MICRODATA, md)
         return ExtractionResult(ExtractionMethod.NONE, emptyList())
     }
 

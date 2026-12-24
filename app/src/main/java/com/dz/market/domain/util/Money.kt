@@ -13,6 +13,8 @@ object Digits {
             in '\u06F0'..'\u06F9' -> sb.append('0' + (ch - '\u06F0'))
             '\u066B' -> sb.append('.')
             '\u066C' -> {}
+            // علامات اتجاه النص غير المرئية (تضعها بعض المواقع حول السعر)
+            '\u200E', '\u200F', '\u061C', in '\u202A'..'\u202E', in '\u2066'..'\u2069' -> {}
             else -> sb.append(ch)
         }
         return sb.toString()

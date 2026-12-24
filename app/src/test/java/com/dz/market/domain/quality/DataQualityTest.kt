@@ -1,0 +1,99 @@
+package com.dz.market.domain.quality
+
+import com.dz.market.domain.extraction.*
+import com.dz.market.domain.quality.ListingQuality.*
+import com.dz.market.domain.util.PriceText
+import org.junit.Assert.*
+import org.junit.Test
+
+/** النصوص والأسعار شوهدت على المواقع الحية يوم 2026-12-24؛ وسوم HTML مُعاد بناؤها من بنية الصفحة وليست نسخة منها. */
+class DataQualityTest {
+    @Test fun realPriceTexts() {
+        assertEquals(2_250_000L, PriceText.parse("\u206622 500\u2069 DA"))        // dlaladz: علامات اتجاه مخفية
+        assertEquals(1_290_000L, PriceText.parse("12 900 DA ≈ 1 million"))        // kloufi
+        assertEquals(790_000L, PriceText.parse("7,900 DZD"))                      // jts-electronics
+        assertEquals(13_000_000L, PriceText.parse("130000 د.ج"))                  // alger-bazar
+        assertNull(PriceText.parse("2.80 مليار"))                                 // ouedkniss
+        assertEquals(70_000L, PriceText.parse("Coque Samsung A32 700 DA"))        // رقم الموديل ليس جزءاً من السعر
+        assertEquals("DZD", PriceText.findPriced("130000 د.ج").single().currency)
+    }
+
+    @Test fun fakePricesAreNotTrusted() {
+        assertEquals(PLACEHOLDER, PriceSanity.check(100, "DZD"))      // «1 دج»
+        assertEquals(PLACEHOLDER, PriceSanity.check(1_800, "DZD"))    // طبّاخة بـ 18 DA على dlaladz
+        assertEquals(AMBIGUOUS, PriceSanity.check(2_590, "DZD"))      // «25.90 دج»
+        assertEquals(PLACEHOLDER, PriceSanity.check(11_111_100, "DZD")); assertEquals(PLACEHOLDER, PriceSanity.check(12_345_600, "DZD"))
+        assertEquals(PLAUSIBLE, PriceSanity.check(5_500, "DZD"))      // مقاومة بـ 55 DA على websoog سعر حقيقي
+        assertEquals(PLAUSIBLE, PriceSanity.check(999, "USD"))
+        assertEquals(NO_PRICE, PriceSanity.check(null, "DZD"))
+        assertEquals(SUSPICIOUS_CHANGE, PriceSanity.check(1_800_000, "DZD", 180_000)); assertEquals(PLAUSIBLE, PriceSanity.check(200_000, "DZD", 180_000))
+    }
+
+    @Test fun cardsWhereWholeCardIsALink() {
+        fun card(id: String, badge: String, price: String, title: String, meta: String) =
+            """<a href="/browse/$id"><div><span>$badge</span><button aria-label="Ajouter aux favoris"></button></div>
+               <div><div>$price</div><div>$title</div><div><span>$meta</span></div></div></a>"""
+        val html = "<main><h1>Dernières annonces</h1><div>" +
+            card("1", "Vente", "\u20662 990\u2069 DA", "Stronger With You 100ml", "Sétif · il y a 3 j") +
+            card("2", "Services", "Prix négociable", "BONNE AFFAIRES", "Alger · il y a 3 j") +
+            card("3", "3", "<bdi>700</bdi> DA", "Coque Samsung Galaxy A32", "Jijel · 15 décembre") + "</div></main>"
+        val r = ListingExtractor.extract(html, "https://x.dz/browse")
+        assertEquals(ExtractionMethod.PRICE_CARDS, r.method)
+        assertEquals(listOf("Stronger With You 100ml" to 299_000L, "Coque Samsung Galaxy A32" to 70_000L), r.listings.map { it.title to it.priceMinor })
+        assertEquals("https://x.dz/browse/1", r.listings[0].url)
+    }
+
+    @Test fun shopCardsWithCategoryLinksOldPriceAndEmptyCart() {
+        fun li(slug: String, name: String, price: String) =
+            """<li><div><span><a href="/smartphone/">Smartphone</a></span><a href="/$slug/"><h2>$name</h2><img src="/$slug.jpg"></a></div><div>$price</div></li>"""
+        val html = "<div class=cart>0 د.ج</div><ul>" + li("a", "Apple iPhone 11 128GB", "<span>130000 <span>د.ج</span></span>") +
+            li("b", "Bracelet Intelligent M3", "<ins><span>1200 د.ج</span></ins> <del><span>1500 د.ج</span></del>") + "</ul><footer>500 DA</footer>"
+        val l = ListingExtractor.extract(html, "https://y.dz/p/").listings
+        assertEquals(listOf(13_000_000L, 120_000L), l.map { it.priceMinor })
+        assertEquals("https://y.dz/a/", l[0].url); assertEquals("Bracelet Intelligent M3", l[1].title)
+    }
+
+    @Test fun singlePriceOrPlainPageIsNotAList() {
+        assertEquals(ExtractionMethod.NONE, ListingExtractor.extract("<main><h1>X</h1><p>500 DA</p></main>", "https://x.dz").method)
+        assertEquals(ExtractionMethod.NONE, ListingExtractor.extract("webserver is functioning normally", "https://x.com").method) // batolis.com
+    }
+
+    private fun page(title: String, price: String) = "<title>$title</title><body><h2>$title</h2><p>Price:</p><span>$price</span><p>subtotal: 0 DZD</p></body>"
+    private fun verify(html: String) = DetailVerifier.verify(html, "https://x.dz/1", "DEEPCOOL GAMERSTORM 500W 80+ BRONZE", 790_000, "DZD")
+
+    @Test fun detailPage() {
+        assertEquals(CONFIRMED, verify(page("DEEPCOOL GAMERSTORM 500W 80+ BRONZE", "7,900 DZD")))
+        assertEquals(MISMATCH, verify(page("DEEPCOOL GAMERSTORM 500W 80+ BRONZE", "9,900 DZD")))
+        assertEquals(PLAUSIBLE, verify(page("Annonce supprimée", "9,900 DZD")))
+        assertEquals(PLAUSIBLE, verify("<h1>DEEPCOOL GAMERSTORM 500W 80+ BRONZE</h1> chargement"))
+    }
+
+    @Test fun verdicts() {
+        val day = 86_400_000L
+        fun v(total: Int, trusted: Int, ok: Int, bad: Int, hash: String = "h", h: List<PastCheck> = emptyList()) =
+            SourceVerdicts.decide(total, trusted, ok, bad, hash, 30 * day, h)
+        assertEquals(SourceVerdict.NO_DATA, v(0, 0, 0, 0)); assertEquals(SourceVerdict.SUSPECT, v(10, 6, 1, 0))
+        assertEquals(SourceVerdict.SUSPECT, v(10, 10, 0, 1)); assertEquals(SourceVerdict.UNPROVEN, v(10, 9, 0, 0)); assertEquals(SourceVerdict.CONFIRMED, v(10, 9, 2, 0))
+        val same = listOf(PastCheck(29 * day, "h"), PastCheck(10 * day, "h"))
+        assertEquals(SourceVerdict.STALE, v(10, 9, 2, 0, h = same))
+        assertEquals(SourceVerdict.CONFIRMED, v(10, 9, 2, 0, h = listOf(PastCheck(29 * day, "h"), PastCheck(28 * day, "z"), PastCheck(1 * day, "h"))))
+    }
+
+    @Test fun goodsClassification() {
+        assertEquals("smartphones", GoodsClassifier.classify("Oppo A78 8/256")); assertEquals("clothing", GoodsClassifier.classify("Veste karakou noir كركو أسود للبيع"))
+        assertEquals("home_appliances", GoodsClassifier.classify("🔥 سخانات ماء للبيع")); assertEquals("computer_hardware", GoodsClassifier.classify("GLOWAY SSD NVME 512GB GEN3 USED"))
+        assertEquals("home_appliances", GoodsClassifier.classify("بيع الثلاجة")); assertEquals("unknown", GoodsClassifier.classify("BONNE AFFAIRES"))
+        assertEquals("refrigerateur a", TextNorm.normalize("Réfrigérateur À")); assertEquals("احذيه", TextNorm.normalize("أَحْذِيَة"))
+    }
+
+    @Test fun goodsDrift() {
+        val rule = GoodsRule("smartphones", listOf("nokia"), listOf("coque"))
+        assertTrue(rule.matches("NOKIA 105")); assertFalse(rule.matches("Coque iPhone 12"))
+        fun obs(phones: Int, others: Int, h: String = "telephones") = GoodsMonitor.observe(List(phones) { "iPhone 1$it" } + List(others) { "Table basse $it" }, rule, h)
+        assertEquals(90, obs(9, 1).matchPercent)
+        assertTrue(GoodsMonitor.drift(obs(9, 1), obs(8, 2)).isEmpty())
+        assertEquals(setOf(GoodsDrift.SECTION_CONTENT_CHANGED, GoodsDrift.DISTRIBUTION_CHANGED), GoodsMonitor.drift(obs(9, 1), obs(2, 8)))
+        assertEquals(setOf(GoodsDrift.HEADING_CHANGED), GoodsMonitor.drift(obs(9, 1), obs(9, 1, "voitures")))
+        assertEquals("annonces multimedia", GoodsMonitor.headingOf("<h1>144 307 annonces Multimédia</h1>"))
+    }
+}

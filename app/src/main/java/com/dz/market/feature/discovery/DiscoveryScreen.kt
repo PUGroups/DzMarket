@@ -27,8 +27,12 @@ import com.dz.market.R
 import com.dz.market.core.database.entity.DiscoveredListingEntity
 import com.dz.market.core.database.entity.MarketplaceEntity
 import com.dz.market.core.designsystem.DropdownField
+import com.dz.market.domain.model.SiteReview
+import com.dz.market.domain.quality.ListingQuality
 import com.dz.market.domain.util.MoneyFormat
 import com.dz.market.feature.sourcemonitor.ui.SourceDialog
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -111,6 +115,14 @@ private fun ListingCard(l: DiscoveredListingEntity, siteName: String?, onOpen: (
                         color = if (it < 0) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error
                     )
                 }
+                Text(
+                    stringResource(l.quality.labelRes), style = MaterialTheme.typography.bodySmall,
+                    color = when {
+                        l.quality == ListingQuality.CONFIRMED -> Color(0xFF2E7D32)
+                        l.quality.trusted || l.quality == ListingQuality.NO_PRICE -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.error
+                    }
+                )
                 siteName?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 Row {
                     TextButton(onClick = onOpen) { Text(stringResource(R.string.disc_open)) }
@@ -126,6 +138,8 @@ private fun ListingCard(l: DiscoveredListingEntity, siteName: String?, onOpen: (
 @Composable
 private fun SourcesTab(vm: DiscoveryViewModel) {
     val markets by vm.marketplaces.collectAsStateWithLifecycle()
+    val uri = LocalUriHandler.current
+    val dateFmt = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     var dialogFor by remember { mutableStateOf<MarketplaceEntity?>(null) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,7 +148,20 @@ private fun SourcesTab(vm: DiscoveryViewModel) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(m.name, style = MaterialTheme.typography.titleMedium)
                     Text(m.baseUrl, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(m.review.labelRes), style = MaterialTheme.typography.bodyMedium,
+                        color = when (m.review) {
+                            SiteReview.REAL_DATA, SiteReview.REAL_UNMATCHED -> Color(0xFF2E7D32)
+                            SiteReview.NOT_REVIEWED -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.error
+                        }
+                    )
+                    m.reviewedAt?.let {
+                        Text(stringResource(R.string.review_date, dateFmt.format(Date(it))), style = MaterialTheme.typography.bodySmall)
+                    }
                     Text(stringResource(policyRes(m.policy)), style = MaterialTheme.typography.bodySmall)
+                    if (m.policy != "AUTO_PROBE" && m.review != SiteReview.CLOSED)
+                        TextButton(onClick = { runCatching { uri.openUri(m.baseUrl) } }) { Text(stringResource(R.string.disc_open)) }
                     if (m.policy == "AUTO_PROBE") {
                         Text(stringResource(statusRes(m.status)), style = MaterialTheme.typography.bodyMedium, color = statusColor(m.status))
                         Row {

@@ -3,6 +3,7 @@ package com.dz.market.data.seed
 import com.dz.market.core.database.MarketplaceDao
 import com.dz.market.core.database.entity.MarketplaceEntity
 import com.dz.market.domain.model.ProductKind
+import com.dz.market.domain.model.SiteReview
 import com.dz.market.feature.sourcemonitor.data.MonitoredSourceEntity
 import com.dz.market.feature.sourcemonitor.data.SourceMonitorDao
 import javax.inject.Inject
@@ -53,16 +54,53 @@ class MarketplaceSeeder @Inject constructor(
         Entry("tiktok_creative_center", "TikTok Creative Center", "https://ads.tiktok.com/business/creativecenter/", null, "MANUAL_ONLY")
     )
 
+    private data class Review(val id: String, val policy: String, val result: SiteReview)
+
+    /**
+     * مراجعة فعلية بفتح كل موقع وقراءة robots.txt وشروطه (المواقع الجزائرية فقط، REVIEW_DATE):
+     * Ouedkniss: المادة 9 من الشروط تمنع أي استخراج دون إذن كتابي. Kloufi: القسمان 8 و13 يمنعان الاستخراج الآلي.
+     * Dlaladz: نحو 36 إعلاناً حقيقياً، بعضها بأسعار وهمية يستبعدها PriceSanity. Websoog: متجر حقيقي يعمل بـ JavaScript.
+     * Jumia: غادرت الجزائر في فبراير 2026. Batolis: صفحة خادم فارغة. Bazaria: صفحة تعريف بلا إعلانات.
+     * Alger Bazar: هواتف 2019-2021 بصورة مكيّف لكل المنتجات، ونص يقول إن المتجر في تولوز. HomeCenter: لا يستجيب.
+     */
+    private val reviews = listOf(
+        Review("ouedkniss", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("kloufi", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
+        Review("dlaladz", "AUTO_PROBE", SiteReview.REAL_DATA), Review("websoog", "AUTO_PROBE", SiteReview.REAL_UNMATCHED),
+        Review("jumia_dz", "MANUAL_ONLY", SiteReview.CLOSED), Review("batolis", "MANUAL_ONLY", SiteReview.NO_LISTINGS),
+        Review("bazaria", "MANUAL_ONLY", SiteReview.NO_LISTINGS), Review("alger_bazar", "MANUAL_ONLY", SiteReview.SUSPICIOUS),
+        Review("homecenter", "AUTO_PROBE", SiteReview.UNREACHABLE)
+    )
+
+    /** صفحات إعلانات فُتحت فعلاً ووُجدت فيها منتجات بأسعار. */
+    private val listingPages = listOf(
+        MonitoredSourceEntity(sourceId = "dlaladz_browse", name = "Dlaladz", url = "https://dlaladz.com/browse", marketplaceId = "dlaladz"),
+        MonitoredSourceEntity(sourceId = "websoog_offers", name = "Websoog", url = "https://www.websoog.com/websoog-app/?lang=fr#/offers", marketplaceId = "websoog", renderJs = true)
+    )
+
     /** يضيف المواقع الناقصة فقط ولا يلمس حالة موقع موجود. يعيد true إن أُضيف جديد. */
     suspend fun seed(): Boolean {
         var added = false
         for (e in catalog) {
             if (markets.insertIgnore(MarketplaceEntity(e.id, e.name, e.url, e.kind, e.policy)) != -1L) added = true
-            if (e.policy == "AUTO_PROBE")
+            if (e.policy == "AUTO_PROBE" && reviews.none { it.id == e.id && it.result != SiteReview.UNREACHABLE })
                 monitor.insertSourceIfAbsent(
                     MonitoredSourceEntity(sourceId = "${e.id}_home", name = e.name, url = e.url, marketplaceId = e.id, renderJs = e.renderJs)
                 )
         }
+        for (r in reviews) if (markets.applyReview(r.id, r.policy, r.result, REVIEW_DATE) > 0) {
+            added = true
+            // الصفحة الرئيسية لا تكفي حين توجد صفحة إعلانات مؤكدة، والموقع غير الصالح لا يُطرق بابه
+            when (r.result) {
+                SiteReview.UNREACHABLE -> {}
+                SiteReview.REAL_DATA, SiteReview.REAL_UNMATCHED -> monitor.disable("${r.id}_home")
+                else -> monitor.disableAllOf(r.id)
+            }
+            listingPages.filter { it.marketplaceId == r.id }.forEach { monitor.insertSourceIfAbsent(it) }
+        }
         return added
+    }
+
+    private companion object {
+        const val REVIEW_DATE = 1_798_070_400_000L // 2026-12-24 UTC
     }
 }

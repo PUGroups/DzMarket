@@ -8,14 +8,21 @@ import androidx.test.core.app.ApplicationProvider
 import com.dz.market.core.database.entity.*
 import com.dz.market.domain.model.*
 import com.dz.market.feature.sourcemonitor.data.ChangeEventEntity
+import com.dz.market.data.repository.DiscoveryRepository
+import com.dz.market.data.seed.MarketplaceSeeder
+import com.dz.market.domain.extraction.ExtractedListing
+import com.dz.market.domain.quality.ListingQuality
+import com.dz.market.feature.sourcemonitor.data.MonitoredSourceEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /** قاعدة بيانات SQLite حقيقية: Room يتحقق من المخطط كاملاً بعد الترقية ويرمي خطأ إن اختلف. */
 @RunWith(RobolectricTestRunner::class)
@@ -23,27 +30,29 @@ import org.robolectric.annotation.Config
 class MigrationTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val name = "migration-test.db"
-    private fun open() = Room.databaseBuilder(ctx, DzDatabase::class.java, name).addMigrations(MIGRATION_1_2).build()
+    private fun open() = Room.databaseBuilder(ctx, DzDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
     @After fun clean() { ctx.deleteDatabase(name) }
 
-    /** ينشئ ملفاً فيه منتج وسعر، ثم يعيده إلى شكل النسخة 1. */
-    private suspend fun createV1(beforeDiscovery: Boolean) {
-        val db = open()
-        db.productDao().upsert(ProductEntity(id = "p1", kind = ProductKind.PHYSICAL, name = "A15", categoryKey = "smartphones"))
-        db.priceHistoryDao().insert(PriceHistoryEntity(productId = "p1", priceMinor = 4_500_000, recordedAt = 1))
-        db.close()
-        SQLiteDatabase.openDatabase(ctx.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { s ->
-            s.execSQL("DROP TABLE exchange_rates"); s.execSQL("DROP TABLE profit_calculations")
-            if (beforeDiscovery) {
-                s.execSQL("DROP TABLE discovered_prices"); s.execSQL("DROP TABLE discovered_listings")
-                s.execSQL("DROP TABLE marketplaces"); s.execSQL("DROP TABLE monitored_sources")
-                s.execSQL("CREATE TABLE marketplaces (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `baseUrl` TEXT NOT NULL, `kind` TEXT, `status` TEXT NOT NULL, PRIMARY KEY(`id`))")
-                s.execSQL("CREATE TABLE monitored_sources (`sourceId` TEXT NOT NULL, `name` TEXT NOT NULL, `url` TEXT NOT NULL, `intervalHours` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, `lastCheckedAt` INTEGER, `healthScore` INTEGER NOT NULL, `renderJs` INTEGER NOT NULL, `waitSelector` TEXT, PRIMARY KEY(`sourceId`))")
-                s.execSQL("INSERT INTO monitored_sources VALUES('s1','S','https://x.dz/',12,1,NULL,100,0,NULL)")
+    /** ينشئ قاعدة قديمة من المخطط المُصدَّر للنسخة 2 نفسه، ثم يزيل ما لم يكن موجوداً في النسخة 1 عند الحاجة. */
+    private fun createOld(version: Int, beforeDiscovery: Boolean = false) {
+        val schema = JSONObject(File("schemas/com.dz.market.core.database.DzDatabase/2.json").readText()).getJSONObject("database")
+        val file = ctx.getDatabasePath(name).apply { parentFile!!.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { s ->
+            val entities = schema.getJSONArray("entities")
+            for (n in 0 until entities.length()) {
+                val e = entities.getJSONObject(n); val table = e.getString("tableName")
+                if (version == 1 && (table in setOf("exchange_rates", "profit_calculations") || (beforeDiscovery && table.startsWith("discovered_")))) continue
+                var sql = e.getString("createSql").replace("\${TABLE_NAME}", table)
+                if (beforeDiscovery) sql = sql.replace("`policy` TEXT NOT NULL, ", "").replace(", `marketplaceId` TEXT, PRIMARY KEY(`sourceId`)", ", PRIMARY KEY(`sourceId`)")
+                s.execSQL(sql)
+                val idx = e.optJSONArray("indices") ?: continue
+                for (k in 0 until idx.length()) s.execSQL(idx.getJSONObject(k).getString("createSql").replace("\${TABLE_NAME}", table))
             }
-            s.execSQL("UPDATE room_master_table SET identity_hash = 'v1'")
-            s.version = 1
+            s.execSQL("INSERT INTO products (id, kind, name, categoryKey, currency, availability, dataOrigin, createdAt, archived) VALUES ('p1','PHYSICAL','A15','smartphones','DZD','UNKNOWN','MANUAL',1,0)")
+            s.execSQL("INSERT INTO price_history (productId, priceMinor, currency, recordedAt, availability, verification) VALUES ('p1',4500000,'DZD',1,'UNKNOWN','MANUAL')")
+            s.execSQL("INSERT INTO monitored_sources (sourceId, name, url, intervalHours, enabled, healthScore, renderJs) VALUES ('s1','S','https://x.dz/',12,1,100,0)")
+            s.version = version
         }
     }
 
@@ -56,12 +65,48 @@ class MigrationTest {
         db.close()
     }
 
-    @Test fun fromLatestV1() = runTest { createV1(false); checkDataKept() }
+    @Test fun fromLatestV1() = runTest { createOld(1); checkDataKept() }
 
     @Test fun fromPublishedV1() = runTest {
-        createV1(true); checkDataKept()
+        createOld(1, beforeDiscovery = true); checkDataKept()
         val db = open()
         assertEquals(listOf("s1"), db.sourceMonitorDao().enabledSources().map { it.sourceId })
+        db.close()
+    }
+
+    @Test fun fromV2() = runTest { createOld(2); checkDataKept() }
+
+    private fun item(price: Long?, title: String = "A") = ExtractedListing(title, "https://x.dz/1", price, "DZD", null, null, null, Availability.UNKNOWN)
+
+    @Test fun fakePricesNeverReachPriceHistory() = runTest {
+        val db = open(); val repo = DiscoveryRepository(db.discoveryDao())
+        suspend fun row() = db.discoveryDao().observeRecent().first().single()
+        repo.record("s", null, listOf(item(1_800)), 1)
+        assertNull(row().priceMinor); assertEquals(ListingQuality.PLACEHOLDER, row().quality)
+        repo.record("s", null, listOf(item(1_800_000)), 2)
+        assertEquals(1_800_000L, row().priceMinor); assertEquals(ListingQuality.PLAUSIBLE, row().quality)
+        repo.setQuality("s", item(1_800_000), ListingQuality.CONFIRMED)
+        repo.record("s", null, listOf(item(1_800_000)), 3)
+        assertEquals(ListingQuality.CONFIRMED, row().quality)
+        repo.record("s", null, listOf(item(18_000_000)), 4)          // قفزة ×10: تُعلَّق
+        assertEquals(1_800_000L, row().priceMinor); assertEquals(ListingQuality.SUSPICIOUS_CHANGE, row().quality)
+        repo.record("s", null, listOf(item(18_000_000)), 5)          // تكررت: تُقبل
+        assertEquals(18_000_000L, row().priceMinor)
+        db.close()
+    }
+
+    @Test fun seederAppliesReviewsOnceAndOverOldRows() = runTest {
+        val db = open(); val m = db.marketplaceDao(); val d = db.sourceMonitorDao()
+        m.insertIgnore(MarketplaceEntity("ouedkniss", "Ouedkniss", "https://www.ouedkniss.com/", ProductKind.PHYSICAL, "AUTO_PROBE"))
+        d.insertSourceIfAbsent(MonitoredSourceEntity("ouedkniss_home", "Ouedkniss", "https://www.ouedkniss.com/", marketplaceId = "ouedkniss"))
+        val seeder = MarketplaceSeeder(m, d)
+        assertTrue(seeder.seed()); assertFalse(seeder.seed())
+        val all = m.all().associateBy { it.id }
+        assertEquals(28, all.size)
+        assertEquals("MANUAL_ONLY" to SiteReview.TERMS_FORBID, all.getValue("ouedkniss").let { it.policy to it.review })
+        val on = d.enabledSources().map { it.sourceId }
+        assertTrue("dlaladz_browse" in on && "websoog_offers" in on && "homecenter_home" in on)
+        assertTrue(on.none { it.startsWith("ouedkniss") || it.startsWith("kloufi") || it.startsWith("jumia") || it.startsWith("batolis") })
         db.close()
     }
 

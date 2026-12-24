@@ -48,7 +48,14 @@ class ProductEditViewModel @Inject constructor(
     val isEditing = productId != null
     private var existing: ProductEntity? = null
 
-    private val _form = MutableStateFlow(ProductForm(categoryKey = Categories.options(kind).first().key))
+    private val _form = MutableStateFlow(
+        // الحقول المُمرَّرة تأتي من إعلان شاركه المستخدم من تطبيق آخر
+        ProductForm(
+            categoryKey = Categories.options(kind).first().key, name = savedState.get<String>("name").orEmpty(),
+            sourceUrl = savedState.get<String>("url").orEmpty(), selling = savedState.get<String>("price").orEmpty(),
+            currency = savedState.get<String>("currency") ?: AppCurrency.DZD.name
+        )
+    )
     val form: StateFlow<ProductForm> = _form.asStateFlow()
     private val _errors = MutableStateFlow<Set<FormError>>(emptySet())
     val errors: StateFlow<Set<FormError>> = _errors.asStateFlow()

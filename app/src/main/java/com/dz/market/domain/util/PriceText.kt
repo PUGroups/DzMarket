@@ -6,10 +6,27 @@ import java.math.RoundingMode
 object PriceText {
     private val number = Regex("""\d[\d\s.,\u00A0\u202F]*""")
 
-    /** "45 000 DA" / "12.500 DZD" / "٤٥٠٠٠ دج" → الوحدة الصغرى. أول رقم في النص. */
+    private const val AMOUNT = """(?<![\p{L}\d.,])(\d{1,3}(?:[ \u00A0\u202F.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)"""
+    private val withCurrency = Regex(AMOUNT + """[\s\u00A0\u202F]*(DZD|DA|د\.ج|دج|EUR|€|USD|\$)(?!\p{L})""", RegexOption.IGNORE_CASE)
+    /** "2.80 مليار" أو "3 millions": لا نعرف إن كانت بالدينار أم بالسنتيم، فلا نخمّن. */
+    private val unit = Regex("""^[\s\u00A0\u202F]*(millions?|milliards?|مليون|ملايين|مليار|ملايير)""", RegexOption.IGNORE_CASE)
+
+    data class Priced(val minor: Long, val currency: String, val start: Int, val length: Int)
+
+    /** كل المبالغ المكتوبة مع عملتها في النص. */
+    fun findPriced(text: String): List<Priced> {
+        val t = Digits.normalize(text)
+        return withCurrency.findAll(t).mapNotNull { m ->
+            MoneyParser.toMinor(m.groupValues[1])?.let { Priced(it, currencyOrDefault(m.groupValues[2]), m.range.first, m.value.length) }
+        }.toList()
+    }
+
+    /** "45 000 DA" / "12.500 DZD" / "٤٥٠٠٠ دج" → الوحدة الصغرى. المبلغ المقترن بعملة أولاً، وإلا أول رقم في النص. */
     fun parse(text: String): Long? {
+        findPriced(text).firstOrNull()?.let { return it.minor }
         val t = Digits.normalize(text)
         val m = number.find(t) ?: return null
+        if (unit.containsMatchIn(t.substring(m.range.last + 1))) return null
         return MoneyParser.toMinor(m.value.trim().trimEnd('.', ','))
     }
 

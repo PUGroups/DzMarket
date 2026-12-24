@@ -1,5 +1,6 @@
 package com.dz.market.core.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -17,6 +18,7 @@ import androidx.navigation.navArgument
 import com.dz.market.R
 import com.dz.market.core.designsystem.ComingNextScreen
 import com.dz.market.domain.model.ProductKind
+import com.dz.market.domain.util.SharedListing
 import com.dz.market.feature.calculator.CalculatorScreen
 import com.dz.market.feature.dashboard.DashboardScreen
 import com.dz.market.feature.digitalproducts.DigitalProductsScreen
@@ -28,10 +30,11 @@ import com.dz.market.feature.sourcemonitor.ui.SourceMonitorScreen
 import kotlinx.coroutines.launch
 
 private const val EDIT_PREFIX = "product_edit"
-private const val EDIT_ROUTE = "$EDIT_PREFIX/{kind}?id={id}"
+private val EDIT_EXTRAS = listOf("id", "url", "name", "price", "currency")
+private val EDIT_ROUTE = "$EDIT_PREFIX/{kind}?" + EDIT_EXTRAS.joinToString("&") { "$it={$it}" }
 
 @Composable
-fun DzMarketApp() {
+fun DzMarketApp(shared: SharedListing? = null, onSharedHandled: () -> Unit = {}) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
@@ -48,6 +51,16 @@ fun DzMarketApp() {
     }
     val openEdit: (ProductKind, String?) -> Unit = { k, id ->
         nav.navigate("$EDIT_PREFIX/${k.name}" + (id?.let { "?id=$it" } ?: ""))
+    }
+
+    // entry يصبح غير null بعد إنشاء خريطة التنقل؛ قبل ذلك لا يمكن الانتقال
+    LaunchedEffect(shared, entry != null) {
+        if (shared != null && entry != null) {
+            val args = listOf("url" to shared.url, "name" to shared.title, "price" to shared.price, "currency" to shared.currency)
+                .filter { !it.second.isNullOrEmpty() }.joinToString("&") { (k, v) -> "$k=${Uri.encode(v)}" }
+            nav.navigate("$EDIT_PREFIX/${ProductKind.PHYSICAL.name}?$args")
+            onSharedHandled()
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -131,10 +144,8 @@ private fun DzNavHost(
         }
         composable(
             EDIT_ROUTE,
-            arguments = listOf(
-                navArgument("kind") { type = NavType.StringType },
-                navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null }
-            )
+            arguments = listOf(navArgument("kind") { type = NavType.StringType }) +
+                EDIT_EXTRAS.map { navArgument(it) { type = NavType.StringType; nullable = true; defaultValue = null } }
         ) { ProductEditScreen(onDone = { nav.popBackStack() }) }
     }
 }

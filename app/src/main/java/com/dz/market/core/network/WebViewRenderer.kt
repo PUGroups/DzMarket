@@ -2,6 +2,7 @@ package com.dz.market.core.network
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.View
 import android.webkit.*
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
@@ -49,11 +50,14 @@ class WebViewRenderer @Inject constructor(@ApplicationContext private val ctx: C
                     }
                     override fun onPageFinished(view: WebView?, url: String?) { loaded.complete(Unit) }
                 }
+                // مقاس شاشة هاتف: بعض المواقع لا ترسم القوائم في نافذة مساحتها صفر
+                wv.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
+                wv.layout(0, 0, 1080, 2400)
                 wv.loadUrl(url)
                 withTimeout(timeoutMs) {
                     loaded.await()
                     if (waitForSelector.isNullOrBlank()) {
-                        delay(1_500)                  // مهلة قصيرة ليكتمل تنفيذ JavaScript المتأخر
+                        settle(wv)
                     } else {
                         val check = "document.querySelector(${JSONObject.quote(waitForSelector)}) !== null"
                         while (eval(wv, check) != "true") delay(500)
@@ -65,6 +69,18 @@ class WebViewRenderer @Inject constructor(@ApplicationContext private val ctx: C
                 wv.stopLoading()
                 wv.destroy()
             }
+        }
+    }
+
+    /** ينتظر حتى يثبت طول النص مرتين متتاليتين (12 ثانية كحد أقصى): الكتالوج قد يصل بعد تحميل الصفحة بثوانٍ. */
+    private suspend fun settle(wv: WebView) {
+        var last = -1; var same = 0
+        repeat(12) {
+            delay(1_000)
+            val n = eval(wv, "document.body ? document.body.innerText.length : 0")?.toIntOrNull() ?: 0
+            same = if (n == last && n > 0) same + 1 else 0
+            last = n
+            if (same >= 2 && it >= 3) return
         }
     }
 

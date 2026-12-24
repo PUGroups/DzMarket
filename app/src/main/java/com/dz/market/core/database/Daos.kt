@@ -3,6 +3,8 @@ package com.dz.market.core.database
 import androidx.room.*
 import com.dz.market.core.database.entity.*
 import com.dz.market.domain.model.ProductKind
+import com.dz.market.domain.model.SiteReview
+import com.dz.market.domain.quality.ListingQuality
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -84,6 +86,10 @@ interface MarketplaceDao {
     @Query("SELECT * FROM marketplaces ORDER BY name COLLATE NOCASE") fun observeAll(): Flow<List<MarketplaceEntity>>
     @Upsert suspend fun upsert(m: MarketplaceEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertIgnore(m: MarketplaceEntity): Long
+    @Query("SELECT * FROM marketplaces") suspend fun all(): List<MarketplaceEntity>
+    /** يطبّق نتيجة مراجعة أحدث فقط؛ يعيد 1 إن تغيّر شيء. */
+    @Query("UPDATE marketplaces SET policy = :policy, review = :review, reviewedAt = :at WHERE id = :id AND (reviewedAt IS NULL OR reviewedAt < :at)")
+    suspend fun applyReview(id: String, policy: String, review: SiteReview, at: Long): Int
     @Query("UPDATE marketplaces SET status = :status WHERE id = :id") suspend fun setStatus(id: String, status: String)
 }
 
@@ -102,6 +108,8 @@ interface DiscoveryDao {
     @Insert suspend fun insertPrice(p: DiscoveredPriceEntity)
     @Query("SELECT * FROM discovered_listings ORDER BY lastSeenAt DESC, id DESC LIMIT 500")
     fun observeRecent(): Flow<List<DiscoveredListingEntity>>
+    @Query("UPDATE discovered_listings SET quality = :quality WHERE dedupKey = :dedupKey")
+    suspend fun setQuality(dedupKey: String, quality: ListingQuality)
     @Query("UPDATE discovered_listings SET productId = :productId WHERE id = :id")
     suspend fun linkProduct(id: Long, productId: String)
 }

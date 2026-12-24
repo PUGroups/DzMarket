@@ -10,6 +10,7 @@ import com.dz.market.core.database.MarketplaceDao
 import com.dz.market.core.network.WebViewRenderer
 import com.dz.market.data.repository.DiscoveryRepository
 import com.dz.market.domain.extraction.*
+import com.dz.market.domain.quality.*
 import com.dz.market.feature.sourcemonitor.data.*
 import com.dz.market.feature.sourcemonitor.domain.*
 import dagger.assisted.Assisted
@@ -51,17 +52,22 @@ class SourceMonitorWorker @AssistedInject constructor(
 
     private suspend fun check(s: MonitoredSourceEntity) {
         val now = System.currentTimeMillis()
+        val site = markets.all().firstOrNull { it.id == s.marketplaceId || sameSite(it.baseUrl, s.url) }
+        if (site?.review?.blocksCollection == true) {
+            save(s, now, listOf(ChangeFinding(ChangeType.TERMS_FORBIDDEN, Severity.CRITICAL,
+                "${site.name}: شروط الموقع تمنع الجمع الآلي أو أنه مغلق. شارك الإعلان مع التطبيق يدوياً أو استعمل CSV.")), null)
+            return
+        }
         val origin = URI(s.url).let { "${it.scheme}://${it.rawAuthority}" }
         val robots = runCatching { get("$origin/robots.txt") }.getOrNull()?.takeIf { it.status == 200 }?.body
 
-        if (robots != null && !RobotsRules.allows(robots, URI(s.url).let { it.rawPath.orEmpty().ifBlank { "/" } + (it.rawQuery?.let { q -> "?$q" } ?: "") })) {
+        if (!robotsAllow(robots, s.url)) {
             save(s, now, listOf(ChangeFinding(ChangeType.ROBOTS_DISALLOWED, Severity.CRITICAL,
                 "robots.txt يمنع الوصول الآلي لهذا المسار. لن يتم السحب — استخدم API رسمي أو الإدخال اليدوي.")), null)
             return
         }
         val fetched = try {
-            if (s.renderJs) renderer.render(s.url, s.waitSelector).let { Triple(it.status, it.finalUrl, it.html) }
-            else get(s.url).let { Triple(it.status, it.finalUrl, it.body) }
+            load(s, s.url).let { Triple(it.status, it.finalUrl, it.body) }
         } catch (e: Exception) {
             // الإلغاء الحقيقي للعمل يُعاد رميه؛ أما انتهاء المهلة وأخطاء الشبكة فتُسجَّل كتغيير في المصدر
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
@@ -86,8 +92,69 @@ class SourceMonitorWorker @AssistedInject constructor(
         val findings = ChangeDetector.compare(prev, snap)
         // لا تُحفظ أسعار من مصدر فيه تغيير حرج (جديد أو لم يطّلع عليه المستخدم بعد)
         val trusted = findings.none { it.severity == Severity.CRITICAL } && dao.openCriticalCount(s.sourceId) == 0
-        if (trusted && ex.listings.isNotEmpty()) discovery.record(s.sourceId, s.marketplaceId, ex.listings, now)
-        save(s, now, findings, snap)
+        val dataFindings = if (trusted) verifyData(s, ex.listings, body, finalUrl, robots, now) else emptyList()
+        save(s, now, findings + dataFindings, snap)
+    }
+
+    private fun robotsAllow(robots: String?, url: String): Boolean = robots == null ||
+        RobotsRules.allows(robots, URI(url).let { it.rawPath.orEmpty().ifBlank { "/" } + (it.rawQuery?.let { q -> "?$q" } ?: "") })
+
+    private fun host(url: String) = runCatching { URI(url).host?.removePrefix("www.") }.getOrNull()
+    private fun sameSite(a: String, b: String) = host(a) != null && host(a) == host(b)
+
+    private suspend fun load(s: MonitoredSourceEntity, url: String): Page =
+        if (s.renderJs) renderer.render(url, s.waitSelector.takeIf { url == s.url }).let { Page(it.status, it.finalUrl, it.html) } else get(url)
+
+    /** التحقق الدائم: حفظ مع فحص الأسعار، ثم فتح صفحات عيّنة ومطابقة السعر، ثم نوع السلع، ثم حكم على المصدر. */
+    private suspend fun verifyData(
+        s: MonitoredSourceEntity, items: List<ExtractedListing>, html: String, pageUrl: String, robots: String?, now: Long
+    ): List<ChangeFinding> {
+        val out = mutableListOf<ChangeFinding>()
+        val quality = discovery.record(s.sourceId, s.marketplaceId, items, now)
+
+        var sampled = 0; var confirmed = 0; var mismatched = 0
+        val candidates = quality.filter { (i, q) -> q.trusted && i.url != pageUrl && i.url != s.url && sameSite(i.url, pageUrl) && robotsAllow(robots, i.url) }.keys
+        for (item in candidates.shuffled().take(SAMPLES)) {
+            delay(2_000)
+            val page = try { load(s, item.url) } catch (e: Exception) {
+                if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                continue
+            }
+            if (page.status >= 400 || StructureFingerprinter.detectBlock(page.status, page.body) != null) continue
+            sampled++
+            val v = DetailVerifier.verify(page.body, item.url, item.title, item.priceMinor!!, item.currency)
+            if (v == ListingQuality.CONFIRMED) confirmed++
+            if (v == ListingQuality.MISMATCH) mismatched++
+            if (v != ListingQuality.PLAUSIBLE) discovery.setQuality(s.sourceId, item, v)
+        }
+        if (mismatched > confirmed) out += ChangeFinding(ChangeType.PRICE_MISMATCH, Severity.MAJOR,
+            "سعر القائمة لا يطابق سعر صفحة الإعلان في $mismatched من $sampled عيّنات.")
+
+        val history = dao.observations(s.sourceId)
+        val hash = StructureFingerprinter.sha(SourceVerdicts.contentKey(items))
+        val trusted = quality.values.count { it.trusted }
+        // إعلان بلا سعر ليس كذباً؛ المشبوه هو السعر الوهمي أو الغامض
+        val fake = quality.values.count { !it.trusted && it != ListingQuality.NO_PRICE }
+        val verdict = SourceVerdicts.decide(items.size, items.size - fake, confirmed, mismatched, hash, now, history.map { PastCheck(it.checkedAt, it.contentHash) })
+        if (verdict == SourceVerdict.SUSPECT && history.firstOrNull()?.verdict != SourceVerdict.SUSPECT) out += ChangeFinding(ChangeType.DATA_SUSPECT, Severity.MAJOR,
+            "بيانات مشبوهة: $fake من ${items.size} إعلاناً بسعر وهمي أو غامض، أو أن العيّنات لا تطابق صفحاتها.")
+
+        val goods = GoodsMonitor.observe(items.map { it.title }, dao.goodsRule(s.sourceId)?.toRule(), GoodsMonitor.headingOf(html))
+        val before = history.firstOrNull { it.total > 0 }?.let {
+            GoodsObservation(it.total, it.matchPercent, runCatching { json.decodeFromString<Map<String, Int>>(it.distribution) }.getOrDefault(emptyMap()), it.heading)
+        }
+        val drift = GoodsMonitor.drift(before, goods)
+        if (GoodsDrift.SECTION_CONTENT_CHANGED in drift) out += ChangeFinding(ChangeType.GOODS_TYPE_CHANGED, Severity.MAJOR,
+            "تغيّر محتوى القسم: السلع المتوقعة نزلت من ${before?.matchPercent}% إلى ${goods.matchPercent}%.")
+        else if (GoodsDrift.DISTRIBUTION_CHANGED in drift) out += ChangeFinding(ChangeType.GOODS_TYPE_CHANGED, Severity.MINOR, "تغيّر توزيع أنواع السلع في الصفحة بشكل كبير.")
+        if (GoodsDrift.HEADING_CHANGED in drift) out += ChangeFinding(ChangeType.SECTION_CHANGED, Severity.MINOR, "تغيّر عنوان القسم من «${before?.heading}» إلى «${goods.heading ?: "—"}».")
+
+        dao.insertObservation(SourceObservationEntity(
+            sourceId = s.sourceId, checkedAt = now, total = items.size, trusted = trusted, sampled = sampled, confirmed = confirmed,
+            contentHash = hash, verdict = verdict, matchPercent = goods.matchPercent,
+            distribution = json.encodeToString(goods.distribution), heading = goods.heading
+        ))
+        return out
     }
 
     private suspend fun save(s: MonitoredSourceEntity, now: Long, findings: List<ChangeFinding>, snap: PageSnapshot?) {
@@ -106,6 +173,7 @@ class SourceMonitorWorker @AssistedInject constructor(
     }
 
     private fun marketStatus(f: List<ChangeFinding>, snap: PageSnapshot?) = when {
+        f.any { it.type == ChangeType.TERMS_FORBIDDEN } -> "UNVERIFIED"
         f.any { it.type == ChangeType.ROBOTS_DISALLOWED } -> "DISALLOWED_BY_ROBOTS"
         f.any { it.type == ChangeType.BLOCKED } -> "BLOCKED"
         f.any { it.type == ChangeType.HTTP_ERROR } -> "ERROR"
@@ -135,6 +203,8 @@ class SourceMonitorWorker @AssistedInject constructor(
     }
 
     companion object {
+        /** صفحات إعلانات تُفتح في كل فحص لمطابقة السعر. قليلة عمداً احتراماً للمواقع. */
+        private const val SAMPLES = 2
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         /** أول تشغيل بعد 12 ساعة؛ الفحص الأول يتم عبر runNow من DzApp بعد استيراد المواقع. */

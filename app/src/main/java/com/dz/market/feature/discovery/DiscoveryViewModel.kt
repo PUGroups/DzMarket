@@ -14,6 +14,7 @@ import com.dz.market.domain.model.DataOrigin
 import com.dz.market.domain.model.DigitalCategory
 import com.dz.market.domain.model.PhysicalCategory
 import com.dz.market.domain.model.ProductKind
+import com.dz.market.domain.quality.ListingQuality
 import com.dz.market.feature.sourcemonitor.data.SourceMonitorDao
 import com.dz.market.feature.sourcemonitor.data.createSource
 import com.dz.market.feature.sourcemonitor.ui.SourceInput
@@ -64,16 +65,18 @@ class DiscoveryViewModel @Inject constructor(
         if (l.productId != null) return@launch
         val kind = marketplaces.value.firstOrNull { it.id == l.marketplaceId }?.kind ?: ProductKind.PHYSICAL
         val id = UUID.randomUUID().toString()
+        // سعر لا يطابق صفحة الإعلان لا يُنسخ إلى منتجات المستخدم
+        val price = l.priceMinor.takeIf { l.quality != ListingQuality.MISMATCH }
         products.upsert(
             ProductEntity(
                 id = id, kind = kind, name = l.title.take(200),
                 categoryKey = if (kind == ProductKind.DIGITAL) DigitalCategory.OTHER.key else PhysicalCategory.OTHER.key,
                 brand = l.brand?.takeIf { kind == ProductKind.PHYSICAL },
-                imageUrl = l.imageUrl, sellingPriceMinor = l.priceMinor, currency = l.currency,
+                imageUrl = l.imageUrl, sellingPriceMinor = price, currency = l.currency,
                 sourceUrl = l.url, availability = l.availability, dataOrigin = DataOrigin.IMPORTED
             )
         )
-        l.priceMinor?.let {
+        price?.let {
             prices.record(
                 productId = id, priceMinor = it, currency = l.currency, sourceId = l.sourceId, seller = l.seller,
                 availability = l.availability, originalUrl = l.url, origin = DataOrigin.IMPORTED

@@ -20,6 +20,7 @@ import com.dz.market.feature.sourcemonitor.worker.SourceMonitorWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -32,6 +33,13 @@ class SourceMonitorViewModel @Inject constructor(
 ) : ViewModel() {
     val sources = dao.sources().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val events = dao.events().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** آخر الملاحظات لكل مصدر، من الأحدث. */
+    val observations = dao.observationsSince(System.currentTimeMillis() - 60L * 24 * 3600 * 1000)
+        .map { l -> l.groupBy { it.sourceId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    val goodsRules = dao.goodsRules().map { l -> l.associateBy { it.sourceId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    fun saveGoodsRule(r: SourceCategoryRuleEntity) = viewModelScope.launch { dao.upsertGoodsRule(r) }
     val paused = dao.pausedSourceIds().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun checkNow(id: String? = null) = SourceMonitorWorker.runNow(ctx, id)
     fun ack(e: ChangeEventEntity) = viewModelScope.launch { dao.acknowledge(e.sourceId, e.type, e.id) }
@@ -46,6 +54,9 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
     val sources by vm.sources.collectAsStateWithLifecycle()
     val events by vm.events.collectAsStateWithLifecycle()
     val paused by vm.paused.collectAsStateWithLifecycle()
+    val observations by vm.observations.collectAsStateWithLifecycle()
+    val goodsRules by vm.goodsRules.collectAsStateWithLifecycle()
+    var goodsFor by remember { mutableStateOf<String?>(null) }
     var showAdd by remember { mutableStateOf(false) }
     val fmt = remember { DateFormat.getDateTimeInstance() }
 
@@ -81,7 +92,11 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
                             s.lastCheckedAt?.let { stringResource(R.string.sm_last_checked, fmt.format(Date(it))) } ?: stringResource(R.string.sm_never),
                             style = MaterialTheme.typography.bodySmall
                         )
-                        TextButton(onClick = { vm.checkNow(s.sourceId) }) { Text(stringResource(R.string.disc_check_now)) }
+                        observations[s.sourceId]?.let { ObservationSummary(it) }
+                        Row {
+                            TextButton(onClick = { vm.checkNow(s.sourceId) }, enabled = s.enabled) { Text(stringResource(R.string.disc_check_now)) }
+                            TextButton(onClick = { goodsFor = s.sourceId }) { Text(stringResource(R.string.goods_button)) }
+                        }
                     }
                 }
             }
@@ -102,6 +117,9 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
                 }
             }
         }
+    }
+    goodsFor?.let { id ->
+        GoodsRuleDialog(goodsRules[id] ?: SourceCategoryRuleEntity(id), onDismiss = { goodsFor = null }) { vm.saveGoodsRule(it); goodsFor = null }
     }
     if (showAdd) SourceDialog(fixedName = null, onDismiss = { showAdd = false }) { vm.addSource(it); showAdd = false }
 }
