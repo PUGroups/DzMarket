@@ -12,12 +12,15 @@ import com.dz.market.feature.sourcemonitor.data.*
         OfferEntity::class, LicenseEntity::class, DiscoveredListingEntity::class, DiscoveredPriceEntity::class,
         MonitoredSourceEntity::class, SelectorRuleEntity::class, SnapshotEntity::class, ChangeEventEntity::class,
         ExchangeRateEntity::class, ProfitCalculationEntity::class,
-        SourceCategoryRuleEntity::class, SourceObservationEntity::class
+        SourceCategoryRuleEntity::class, SourceObservationEntity::class,
+        SupplierOfferEntity::class, WatchlistItemEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class DzDatabase : RoomDatabase() {
+    companion object { const val NAME = "dz_market.db"; const val VERSION = 4 }
+
     abstract fun productDao(): ProductDao
     abstract fun priceHistoryDao(): PriceHistoryDao
     abstract fun watchlistDao(): WatchlistDao

@@ -7,7 +7,11 @@ object PriceText {
     private val number = Regex("""\d[\d\s.,\u00A0\u202F]*""")
 
     private const val AMOUNT = """(?<![\p{L}\d.,])(\d{1,3}(?:[ \u00A0\u202F.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)"""
-    private val withCurrency = Regex(AMOUNT + """[\s\u00A0\u202F]*(DZD|DA|د\.ج|دج|EUR|€|USD|\$)(?!\p{L})""", RegexOption.IGNORE_CASE)
+    /** المبلغ قبل العملة ("45 000 DA") أو بعدها للرموز فقط ("$12.99"، "£6.99"). */
+    private val withCurrency = Regex(
+        AMOUNT + """[\s\u00A0\u202F]*(DZD|DA|د\.ج|دج|EUR|€|USD|\$|GBP|£)(?!\p{L})""" + "|(\\$|£|€)[\\s\\u00A0\\u202F]?" + AMOUNT,
+        RegexOption.IGNORE_CASE
+    )
     /** "2.80 مليار" أو "3 millions": لا نعرف إن كانت بالدينار أم بالسنتيم، فلا نخمّن. */
     private val unit = Regex("""^[\s\u00A0\u202F]*(millions?|milliards?|مليون|ملايين|مليار|ملايير)""", RegexOption.IGNORE_CASE)
 
@@ -17,7 +21,8 @@ object PriceText {
     fun findPriced(text: String): List<Priced> {
         val t = Digits.normalize(text)
         return withCurrency.findAll(t).mapNotNull { m ->
-            MoneyParser.toMinor(m.groupValues[1])?.let { Priced(it, currencyOrDefault(m.groupValues[2]), m.range.first, m.value.length) }
+            val g = m.groupValues
+            MoneyParser.toMinor(g[1].ifEmpty { g[4] })?.let { Priced(it, currencyOrDefault(g[2].ifEmpty { g[3] }), m.range.first, m.value.length) }
         }.toList()
     }
 
@@ -47,6 +52,7 @@ object PriceText {
         return when {
             "EUR" in u || "€" in text -> "EUR"
             "USD" in u || "$" in text -> "USD"
+            "GBP" in u || "£" in text -> "GBP"
             else -> "DZD"
         }
     }

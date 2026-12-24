@@ -94,5 +94,6 @@ enum class SiteReview(@StringRes val labelRes: Int, val blocksCollection: Boolea
     REAL_DATA(R.string.review_real), REAL_UNMATCHED(R.string.review_real_unmatched),
     TERMS_FORBID(R.string.review_terms, true), CLOSED(R.string.review_closed, true),
     NO_LISTINGS(R.string.review_no_listings), SUSPICIOUS(R.string.review_suspicious),
+    REPLACED(R.string.review_replaced, true), API_ONLY(R.string.review_api_only, true),
     UNREACHABLE(R.string.review_unreachable), NOT_REVIEWED(R.string.review_none)
 }

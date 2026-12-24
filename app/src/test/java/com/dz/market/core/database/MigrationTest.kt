@@ -8,7 +8,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.dz.market.core.database.entity.*
 import com.dz.market.domain.model.*
 import com.dz.market.feature.sourcemonitor.data.ChangeEventEntity
+import com.dz.market.core.backup.BackupManager
 import com.dz.market.data.repository.DiscoveryRepository
+import com.dz.market.domain.calculator.RateTable
+import com.dz.market.feature.suppliers.rankOffers
 import com.dz.market.data.seed.MarketplaceSeeder
 import com.dz.market.domain.extraction.ExtractedListing
 import com.dz.market.domain.quality.ListingQuality
@@ -30,13 +33,13 @@ import java.io.File
 class MigrationTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val name = "migration-test.db"
-    private fun open() = Room.databaseBuilder(ctx, DzDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+    private fun open() = Room.databaseBuilder(ctx, DzDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
 
     @After fun clean() { ctx.deleteDatabase(name) }
 
     /** ينشئ قاعدة قديمة من المخطط المُصدَّر للنسخة 2 نفسه، ثم يزيل ما لم يكن موجوداً في النسخة 1 عند الحاجة. */
     private fun createOld(version: Int, beforeDiscovery: Boolean = false) {
-        val schema = JSONObject(File("schemas/com.dz.market.core.database.DzDatabase/2.json").readText()).getJSONObject("database")
+        val schema = JSONObject(File("schemas/com.dz.market.core.database.DzDatabase/${maxOf(version, 2)}.json").readText()).getJSONObject("database")
         val file = ctx.getDatabasePath(name).apply { parentFile!!.mkdirs() }
         SQLiteDatabase.openOrCreateDatabase(file, null).use { s ->
             val entities = schema.getJSONArray("entities")
@@ -51,6 +54,7 @@ class MigrationTest {
             }
             s.execSQL("INSERT INTO products (id, kind, name, categoryKey, currency, availability, dataOrigin, createdAt, archived) VALUES ('p1','PHYSICAL','A15','smartphones','DZD','UNKNOWN','MANUAL',1,0)")
             s.execSQL("INSERT INTO price_history (productId, priceMinor, currency, recordedAt, availability, verification) VALUES ('p1',4500000,'DZD',1,'UNKNOWN','MANUAL')")
+            if (version >= 2) s.execSQL("INSERT INTO exchange_rates (currency, type, dzdPerUnitE4, recordedAt) VALUES ('USD','OFFICIAL',1300000,1)")
             s.execSQL("INSERT INTO monitored_sources (sourceId, name, url, intervalHours, enabled, healthScore, renderJs) VALUES ('s1','S','https://x.dz/',12,1,100,0)")
             s.version = version
         }
@@ -61,7 +65,7 @@ class MigrationTest {
         assertEquals("A15", db.productDao().getById("p1")?.name)
         assertEquals(1, db.priceHistoryDao().observeBetween("p1", "DZD", 0, 10).first().size)
         db.exchangeRateDao().insert(ExchangeRateEntity(currency = AppCurrency.EUR, type = RateType.OFFICIAL, dzdPerUnitE4 = 1_500_000))
-        assertEquals(1, db.exchangeRateDao().observeCurrent().first().size)
+        assertTrue(db.exchangeRateDao().observeCurrent().first().any { it.currency == AppCurrency.EUR })
         db.close()
     }
 
@@ -72,6 +76,45 @@ class MigrationTest {
         val db = open()
         assertEquals(listOf("s1"), db.sourceMonitorDao().enabledSources().map { it.sourceId })
         db.close()
+    }
+
+    @Test fun fromV3() = runTest { createOld(3); checkDataKept() }
+
+    @Test fun watchlistsOffersAndCascade() = runTest {
+        val db = open(); val w = db.watchlistDao(); val s = db.supplierDao()
+        db.productDao().upsert(ProductEntity(id = "p", kind = ProductKind.PHYSICAL, name = "A", categoryKey = "tools"))
+        val list = w.insert(WatchlistEntity(name = "L"))
+        w.upsertItem(WatchlistItemEntity(list, "p")); w.upsertItem(WatchlistItemEntity(list, "p", targetMinor = 5))
+        assertEquals(listOf<Long?>(5), w.itemsFor("p").map { it.targetMinor })
+        w.delete(list); assertTrue(w.itemsFor("p").isEmpty())
+        val a = SupplierEntity(id = "a", name = "A"); val b = SupplierEntity(id = "b", name = "B"); s.upsert(a); s.upsert(b)
+        s.insertOffer(SupplierOfferEntity(productId = "p", supplierId = "a", priceMinor = 900)); s.insertOffer(SupplierOfferEntity(productId = "p", supplierId = "a", priceMinor = 1_000))
+        s.insertOffer(SupplierOfferEntity(productId = "p", supplierId = "b", priceMinor = 10, currency = "EUR", shippingMinor = 1))
+        val offers = s.observeCurrentOffers().first(); assertEquals(setOf(1_000L, 10L), offers.map { it.priceMinor }.toSet())
+        val products = db.productDao().allActive()
+        assertEquals(listOf(null), rankOffers(products, listOf(b), offers, emptyList()).single().offers.map { it.totalDzd })
+        val ranked = rankOffers(products, listOf(a, b), offers, listOf(RateTable(mapOf(AppCurrency.EUR to 1_500_000L)))).single().offers
+        assertEquals(listOf<Long?>(1_000, 1_650), ranked.map { it.totalDzd })
+        s.upsert(a.copy(phone = "1")); assertEquals(2, s.observeCurrentOffers().first().size)
+        s.delete("a"); assertEquals(1, s.observeCurrentOffers().first().size)
+        db.close()
+    }
+
+    @Test fun linkedListingPriceIsReported() = runTest {
+        val db = open(); val repo = DiscoveryRepository(db.discoveryDao()); val seen = mutableListOf<Long>(); var fresh = 0
+        repo.record("s", null, listOf(item(1_800_000)), 1, onNew = { fresh++ })
+        db.discoveryDao().linkProduct(db.discoveryDao().observeRecent().first().single().id, "p")
+        repeat(2) { repo.record("s", null, listOf(item(1_500_000)), 2L + it, onNew = { fresh++ }) { old, price, _ -> assertEquals(1_800_000L, old.priceMinor); seen += price } }
+        assertEquals(listOf(1_500_000L), seen); assertEquals(1, fresh)
+        db.close()
+    }
+
+    @Test fun backupFileValidation() = runTest {
+        val db = open(); db.productDao().allActive(); db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }; db.close()
+        assertTrue(BackupManager.isValid(ctx.getDatabasePath(name)))
+        val bad = File(ctx.cacheDir, "bad.db").apply { writeText("hello") }
+        assertFalse(BackupManager.isValid(bad)); assertEquals("hello", bad.readText())
+        assertFalse(BackupManager.isValid(ctx.getDatabasePath(name).apply { SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { it.version = 99 } }))
     }
 
     @Test fun fromV2() = runTest { createOld(2); checkDataKept() }
@@ -105,8 +148,8 @@ class MigrationTest {
         assertEquals(28, all.size)
         assertEquals("MANUAL_ONLY" to SiteReview.TERMS_FORBID, all.getValue("ouedkniss").let { it.policy to it.review })
         val on = d.enabledSources().map { it.sourceId }
-        assertTrue("dlaladz_browse" in on && "websoog_offers" in on && "homecenter_home" in on)
-        assertTrue(on.none { it.startsWith("ouedkniss") || it.startsWith("kloufi") || it.startsWith("jumia") || it.startsWith("batolis") })
+        assertTrue("dlaladz_browse" in on && "websoog_offers" in on && "homecenter_home" in on && "itch_assets" in on)
+        assertTrue(on.none { it.startsWith("ouedkniss") || it.startsWith("kloufi") || it.startsWith("jumia") || it.startsWith("batolis") || it.startsWith("gumroad") || it.startsWith("appsumo") })
         db.close()
     }
 

@@ -9,7 +9,12 @@ import com.dz.market.core.database.ProductDao
 import com.dz.market.core.database.entity.DiscoveredListingEntity
 import com.dz.market.core.database.entity.MarketplaceEntity
 import com.dz.market.core.database.entity.ProductEntity
+import com.dz.market.R
+import com.dz.market.core.datastore.SecretName
+import com.dz.market.core.datastore.SecretStore
+import com.dz.market.data.repository.DiscoveryRepository
 import com.dz.market.data.repository.PriceHistoryRepository
+import com.dz.market.domain.market.EnvatoSearch
 import com.dz.market.domain.model.DataOrigin
 import com.dz.market.domain.model.DigitalCategory
 import com.dz.market.domain.model.PhysicalCategory
@@ -22,7 +27,13 @@ import com.dz.market.feature.sourcemonitor.worker.SourceMonitorWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 
@@ -33,6 +44,7 @@ class DiscoveryViewModel @Inject constructor(
     private val monitor: SourceMonitorDao,
     private val products: ProductDao,
     private val prices: PriceHistoryRepository,
+    private val repo: DiscoveryRepository, private val secrets: SecretStore, private val client: OkHttpClient,
     @ApplicationContext private val ctx: Context
 ) : ViewModel() {
 
@@ -53,6 +65,28 @@ class DiscoveryViewModel @Inject constructor(
 
     fun check(m: MarketplaceEntity) = viewModelScope.launch {
         monitor.sourcesOf(m.id).forEach { SourceMonitorWorker.runNow(ctx, it.sourceId) }
+    }
+
+    val apiMessage = MutableStateFlow<String?>(null)
+
+    /** بحث عبر Envato Market API الرسمي برمز المستخدم. النتائج تدخل «المنتجات المكتشفة» مثل أي مصدر. */
+    fun searchEnvato(m: MarketplaceEntity, term: String) = viewModelScope.launch {
+        val token = secrets.get(SecretName.ENVATO_TOKEN)
+        if (token == null) { apiMessage.value = ctx.getString(R.string.env_no_token); return@launch }
+        apiMessage.value = try {
+            val url = EnvatoSearch.URL.toHttpUrl().newBuilder().addQueryParameter("term", term.trim()).addQueryParameter("site", m.id + ".net").addQueryParameter("page_size", "30").build()
+            val (code, body) = withContext(Dispatchers.IO) {
+                client.newCall(Request.Builder().url(url).header("Authorization", "Bearer $token").header("User-Agent", "DZMarketIntelligence/1.0 (personal market research app)").build())
+                    .execute().use { it.code to it.body?.string().orEmpty() }
+            }
+            if (code != 200) ctx.getString(R.string.env_error, code)
+            else {
+                val found = EnvatoSearch.parse(body)
+                repo.record("envato_" + m.id, m.id, found)
+                if (found.isNotEmpty()) marketsDao.setStatus(m.id, "ACTIVE")
+                ctx.getString(R.string.env_found, found.size)
+            }
+        } catch (e: IOException) { ctx.getString(R.string.ai_network) }
     }
 
     fun addPage(m: MarketplaceEntity, i: SourceInput) = viewModelScope.launch {

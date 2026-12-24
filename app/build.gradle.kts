@@ -15,8 +15,8 @@ android {
         applicationId = "com.dz.market"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.5.0"
+        versionCode = 4
+        versionName = "0.9.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

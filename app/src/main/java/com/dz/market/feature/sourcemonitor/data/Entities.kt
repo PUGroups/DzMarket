@@ -79,6 +79,7 @@ interface SourceMonitorDao {
     @Query("UPDATE monitored_sources SET enabled = 0 WHERE sourceId = :sourceId") suspend fun disable(sourceId: String)
     @Query("SELECT * FROM monitored_sources ORDER BY name") fun sources(): Flow<List<MonitoredSourceEntity>>
     @Query("SELECT * FROM monitored_sources WHERE enabled = 1") suspend fun enabledSources(): List<MonitoredSourceEntity>
+    @Query("UPDATE monitored_sources SET intervalHours = :hours") suspend fun setIntervalForAll(hours: Int)
     @Upsert suspend fun upsertSource(s: MonitoredSourceEntity)
     @Query("SELECT * FROM selector_rules WHERE sourceId = :id") suspend fun rules(id: String): List<SelectorRuleEntity>
     @Insert suspend fun insertRule(r: SelectorRuleEntity)

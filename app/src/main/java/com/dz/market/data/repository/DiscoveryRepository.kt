@@ -20,7 +20,10 @@ class DiscoveryRepository @Inject constructor(private val dao: DiscoveryDao) {
      * لا يدخل جدول الأسعار أبداً؛ يُحفظ الإعلان بلا سعر جديد مع سبب ذلك.
      */
     suspend fun record(
-        sourceId: String, marketplaceId: String?, items: List<ExtractedListing>, now: Long = System.currentTimeMillis()
+        sourceId: String, marketplaceId: String?, items: List<ExtractedListing>, now: Long = System.currentTimeMillis(),
+        onNew: (DiscoveredListingEntity) -> Unit = {},
+        /** سعر جديد موثوق لإعلان مربوط بمنتج المستخدم: (الإعلان قبل التحديث، السعر الجديد، العملة). */
+        onLinkedPrice: suspend (DiscoveredListingEntity, Long, String) -> Unit = { _, _, _ -> }
     ): Map<ExtractedListing, ListingQuality> {
         val result = LinkedHashMap<ExtractedListing, ListingQuality>()
         for (item in items) {
@@ -33,14 +36,14 @@ class DiscoveryRepository @Inject constructor(private val dao: DiscoveryDao) {
             result[item] = quality
             val price = item.priceMinor?.takeIf { quality.trusted }
             if (old == null) {
-                val id = dao.insert(
-                    DiscoveredListingEntity(
+                val row = DiscoveredListingEntity(
                         dedupKey = key, sourceId = sourceId, marketplaceId = marketplaceId, title = item.title, url = item.url,
                         priceMinor = price, currency = item.currency, imageUrl = item.imageUrl, brand = item.brand,
                         seller = item.seller, availability = item.availability, firstSeenAt = now, lastSeenAt = now,
                         previousPriceMinor = null, changePercent = null, quality = quality
                     )
-                )
+                val id = dao.insert(row)
+                onNew(row)
                 price?.let { dao.insertPrice(DiscoveredPriceEntity(listingId = id, priceMinor = it, currency = item.currency, observedAt = now)) }
             } else {
                 val changed = price != null && (price != old.priceMinor || !sameCurrency)
@@ -56,6 +59,7 @@ class DiscoveryRepository @Inject constructor(private val dao: DiscoveryDao) {
                     )
                 )
                 if (changed) dao.insertPrice(DiscoveredPriceEntity(listingId = old.id, priceMinor = price!!, currency = item.currency, observedAt = now))
+                if (changed && old.productId != null) onLinkedPrice(old, price!!, item.currency)
             }
         }
         return result

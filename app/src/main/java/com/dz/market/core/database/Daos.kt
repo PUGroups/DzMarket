@@ -38,6 +38,9 @@ interface PriceHistoryDao {
     @Query("SELECT * FROM price_history WHERE productId = :productId AND currency = :currency AND recordedAt BETWEEN :from AND :to ORDER BY recordedAt ASC, id ASC")
     fun observeBetween(productId: String, currency: String, from: Long, to: Long): Flow<List<PriceHistoryEntity>>
 
+    @Query("SELECT * FROM price_history ORDER BY productId, recordedAt DESC LIMIT 20000") suspend fun allForReport(): List<PriceHistoryEntity>
+    @Query("SELECT * FROM price_history WHERE recordedAt > :since ORDER BY recordedAt ASC, id ASC") fun observeSince(since: Long): Flow<List<PriceHistoryEntity>>
+
     @Query("SELECT COUNT(*) FROM price_history WHERE productId = :productId AND currency <> :currency AND recordedAt BETWEEN :from AND :to")
     fun observeOtherCurrencyCount(productId: String, currency: String, from: Long, to: Long): Flow<Int>
 }
@@ -47,6 +50,11 @@ interface WatchlistDao {
     @Query("SELECT COUNT(*) FROM watchlists") fun observeCount(): Flow<Int>
     @Query("SELECT * FROM watchlists ORDER BY createdAt DESC") fun observeAll(): Flow<List<WatchlistEntity>>
     @Insert suspend fun insert(w: WatchlistEntity): Long
+    @Query("DELETE FROM watchlists WHERE id = :id") suspend fun delete(id: Long)
+    @Query("SELECT * FROM watchlist_items ORDER BY addedAt") fun observeItems(): Flow<List<WatchlistItemEntity>>
+    @Upsert suspend fun upsertItem(i: WatchlistItemEntity)
+    @Query("DELETE FROM watchlist_items WHERE watchlistId = :listId AND productId = :productId") suspend fun removeItem(listId: Long, productId: String)
+    @Query("SELECT * FROM watchlist_items WHERE productId = :productId") suspend fun itemsFor(productId: String): List<WatchlistItemEntity>
 }
 
 @Dao
@@ -55,11 +63,14 @@ interface NotificationDao {
     @Query("SELECT * FROM notifications ORDER BY createdAt DESC LIMIT 200") fun observeAll(): Flow<List<NotificationEntity>>
     @Insert suspend fun insert(n: NotificationEntity): Long
     @Query("UPDATE notifications SET read = 1 WHERE id = :id") suspend fun markRead(id: Long)
+    @Query("UPDATE notifications SET read = 1") suspend fun markAllRead()
+    @Query("DELETE FROM notifications WHERE read = 1") suspend fun deleteRead()
 }
 
 @Dao
 interface LicenseDao {
     @Upsert suspend fun upsert(l: LicenseEntity)
+    @Query("SELECT * FROM licenses") fun observeAll(): Flow<List<LicenseEntity>>
     @Query("SELECT * FROM licenses WHERE productId = :productId") suspend fun get(productId: String): LicenseEntity?
 }
 
@@ -73,6 +84,12 @@ interface OfferDao {
 interface SupplierDao {
     @Query("SELECT * FROM suppliers ORDER BY name COLLATE NOCASE") fun observeAll(): Flow<List<SupplierEntity>>
     @Upsert suspend fun upsert(s: SupplierEntity)
+    @Query("DELETE FROM suppliers WHERE id = :id") suspend fun delete(id: String)
+    @Insert suspend fun insertOffer(o: SupplierOfferEntity)
+    @Query("DELETE FROM supplier_offers WHERE id = :id") suspend fun deleteOffer(id: Long)
+    /** آخر عرض لكل (منتج، مورّد). */
+    @Query("SELECT * FROM supplier_offers WHERE id IN (SELECT MAX(id) FROM supplier_offers GROUP BY productId, supplierId)")
+    fun observeCurrentOffers(): Flow<List<SupplierOfferEntity>>
 }
 
 @Dao
@@ -97,6 +114,7 @@ interface MarketplaceDao {
 interface ListingDao {
     @Query("SELECT * FROM listings WHERE productId = :productId ORDER BY observedAt DESC") fun observeForProduct(productId: String): Flow<List<ListingEntity>>
     @Insert suspend fun insert(l: ListingEntity): Long
+    @Query("DELETE FROM listings WHERE id = :id") suspend fun delete(id: Long)
 }
 
 @Dao
@@ -108,6 +126,7 @@ interface DiscoveryDao {
     @Insert suspend fun insertPrice(p: DiscoveredPriceEntity)
     @Query("SELECT * FROM discovered_listings ORDER BY lastSeenAt DESC, id DESC LIMIT 500")
     fun observeRecent(): Flow<List<DiscoveredListingEntity>>
+    @Query("SELECT * FROM discovered_listings ORDER BY lastSeenAt DESC LIMIT 5000") fun observeAll(): Flow<List<DiscoveredListingEntity>>
     @Query("UPDATE discovered_listings SET quality = :quality WHERE dedupKey = :dedupKey")
     suspend fun setQuality(dedupKey: String, quality: ListingQuality)
     @Query("UPDATE discovered_listings SET productId = :productId WHERE id = :id")

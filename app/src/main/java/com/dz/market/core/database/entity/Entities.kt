@@ -212,3 +212,39 @@ data class DiscoveredPriceEntity(
     val currency: String,
     val observedAt: Long
 )
+
+/** عرض مورّد لمنتج. كل عرض جديد سجل جديد: الأحدث لكل مورّد هو الساري. */
+@Entity(
+    tableName = "supplier_offers",
+    foreignKeys = [
+        ForeignKey(ProductEntity::class, ["id"], ["productId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(SupplierEntity::class, ["id"], ["supplierId"], onDelete = ForeignKey.CASCADE)
+    ],
+    indices = [Index("productId"), Index("supplierId")]
+)
+data class SupplierOfferEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val productId: String,
+    val supplierId: String,
+    val priceMinor: Long,
+    val currency: String = "DZD",
+    val shippingMinor: Long? = null,
+    val minQuantity: Int = 1,
+    val recordedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "watchlist_items", primaryKeys = ["watchlistId", "productId"],
+    foreignKeys = [
+        ForeignKey(WatchlistEntity::class, ["id"], ["watchlistId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(ProductEntity::class, ["id"], ["productId"], onDelete = ForeignKey.CASCADE)
+    ],
+    indices = [Index("productId")]
+)
+data class WatchlistItemEntity(
+    val watchlistId: Long,
+    val productId: String,
+    /** نبّهني عندما ينزل السعر إلى هذا المبلغ أو أقل (بعملة المنتج). */
+    val targetMinor: Long? = null,
+    val addedAt: Long = System.currentTimeMillis()
+)

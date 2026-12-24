@@ -1,12 +1,11 @@
 package com.dz.market.feature.sourcemonitor.worker
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
-import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.*
 import com.dz.market.core.database.MarketplaceDao
+import com.dz.market.core.datastore.AppSettings
+import com.dz.market.core.notifications.MarketAlerts
 import com.dz.market.core.network.WebViewRenderer
 import com.dz.market.data.repository.DiscoveryRepository
 import com.dz.market.domain.extraction.*
@@ -30,7 +29,7 @@ class SourceMonitorWorker @AssistedInject constructor(
     @Assisted ctx: Context, @Assisted params: WorkerParameters,
     private val dao: SourceMonitorDao, private val client: OkHttpClient,
     private val renderer: WebViewRenderer, private val discovery: DiscoveryRepository,
-    private val markets: MarketplaceDao
+    private val markets: MarketplaceDao, private val alerts: MarketAlerts
 ) : CoroutineWorker(ctx, params) {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -43,6 +42,8 @@ class SourceMonitorWorker @AssistedInject constructor(
         val sources = dao.enabledSources().filter { only == null || it.sourceId == only }
             // المصدر الموقوف لا يُفحص تلقائياً حتى يطّلع المستخدم على التغيير الحرج؛ الفحص اليدوي متاح دائماً
             .filter { manual || dao.openCriticalCount(it.sourceId) == 0 }
+            // الفترة الدنيا لكل مصدر (بهامش ساعة لأن أندرويد لا يضمن المواعيد)، ودقيقة على الأقل بين الفحوص اليدوية
+            .filter { s -> (System.currentTimeMillis() - (s.lastCheckedAt ?: 0)) >= if (manual) 60_000L else (s.intervalHours - 1) * 3_600_000L }
         for ((i, s) in sources.withIndex()) {
             if (i > 0) delay(2_000) // مهلة بين الطلبات احتراماً للمواقع
             try { check(s) } catch (e: CancellationException) { throw e } catch (e: Exception) { /* مصدر واحد لا يوقف البقية */ }
@@ -102,6 +103,8 @@ class SourceMonitorWorker @AssistedInject constructor(
     private fun host(url: String) = runCatching { URI(url).host?.removePrefix("www.") }.getOrNull()
     private fun sameSite(a: String, b: String) = host(a) != null && host(a) == host(b)
 
+    private fun sameFamily(item: String, page: String) = sameSite(item, page) || host(page)?.let { host(item)?.endsWith(".$it") } == true
+
     private suspend fun load(s: MonitoredSourceEntity, url: String): Page =
         if (s.renderJs) renderer.render(url, s.waitSelector.takeIf { url == s.url }).let { Page(it.status, it.finalUrl, it.html) } else get(url)
 
@@ -110,12 +113,21 @@ class SourceMonitorWorker @AssistedInject constructor(
         s: MonitoredSourceEntity, items: List<ExtractedListing>, html: String, pageUrl: String, robots: String?, now: Long
     ): List<ChangeFinding> {
         val out = mutableListOf<ChangeFinding>()
-        val quality = discovery.record(s.sourceId, s.marketplaceId, items, now)
+        val firstTime = dao.observations(s.sourceId).none { it.total > 0 }
+        var fresh = 0
+        val quality = discovery.record(s.sourceId, s.marketplaceId, items, now, onNew = { fresh++ }) { listing, price, currency ->
+            alerts.onLinkedPrice(listing, price, currency, now)
+        }
+        if (fresh > 0 && !firstTime) alerts.onNewListings(s.name, fresh)
 
         var sampled = 0; var confirmed = 0; var mismatched = 0
-        val candidates = quality.filter { (i, q) -> q.trusted && i.url != pageUrl && i.url != s.url && sameSite(i.url, pageUrl) && robotsAllow(robots, i.url) }.keys
+        val candidates = quality.filter { (i, q) -> q.trusted && i.url != pageUrl && i.url != s.url && sameFamily(i.url, pageUrl) }.keys
         for (item in candidates.shuffled().take(SAMPLES)) {
             delay(2_000)
+            // متاجر itch.io الفرعية لها robots.txt خاص بكل نطاق
+            val rules = if (sameSite(item.url, pageUrl)) robots
+                else runCatching { get(URI(item.url).let { "${it.scheme}://${it.rawAuthority}/robots.txt" }) }.getOrNull()?.takeIf { it.status == 200 }?.body
+            if (!robotsAllow(rules, item.url)) continue
             val page = try { load(s, item.url) } catch (e: Exception) {
                 if (e is CancellationException && e !is TimeoutCancellationException) throw e
                 continue
@@ -169,7 +181,7 @@ class SourceMonitorWorker @AssistedInject constructor(
         val cap = if (dao.openCriticalCount(s.sourceId) > 0) 40 else 100
         dao.upsertSource(s.copy(lastCheckedAt = now, healthScore = (100 - penalty).coerceIn(0, cap)))
         s.marketplaceId?.let { markets.setStatus(it, marketStatus(findings, snap)) }
-        findings.filter { it.severity >= Severity.MAJOR }.maxByOrNull { it.severity }?.let { notify(s, it) }
+        findings.filter { it.severity >= Severity.MAJOR }.maxByOrNull { it.severity }?.let { alerts.onSourceChange(s.sourceId, s.name, it.message) }
     }
 
     private fun marketStatus(f: List<ChangeFinding>, snap: PageSnapshot?) = when {
@@ -190,28 +202,20 @@ class SourceMonitorWorker @AssistedInject constructor(
         }
     }
 
-    private fun notify(s: MonitoredSourceEntity, f: ChangeFinding) {
-        val nm = applicationContext.getSystemService(NotificationManager::class.java)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
-            nm.createNotificationChannel(NotificationChannel("source_monitor", "Source monitor", NotificationManager.IMPORTANCE_DEFAULT))
-        nm.notify(s.sourceId.hashCode(), NotificationCompat.Builder(applicationContext, "source_monitor")
-            .setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle("تغيّر في مصدر: ${s.name}")
-            .setContentText(f.message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(f.message))
-            .setAutoCancel(true).build())
-    }
-
     companion object {
         /** صفحات إعلانات تُفتح في كل فحص لمطابقة السعر. قليلة عمداً احتراماً للمواقع. */
         private const val SAMPLES = 2
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-        /** أول تشغيل بعد 12 ساعة؛ الفحص الأول يتم عبر runNow من DzApp بعد استيراد المواقع. */
-        fun schedule(ctx: Context) = WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(
-            "source_monitor", ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<SourceMonitorWorker>(12, TimeUnit.HOURS)
-                .setInitialDelay(12, TimeUnit.HOURS).setConstraints(online).build())
+        /** الفحص الأول يتم عبر runNow من DzApp بعد استيراد المواقع. replace عند تغيير الإعدادات. */
+        fun schedule(ctx: Context, s: AppSettings, replace: Boolean = false) {
+            val c = Constraints.Builder().setRequiresBatteryNotLow(true)
+                .setRequiredNetworkType(if (s.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build()
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(
+                "source_monitor", if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<SourceMonitorWorker>(s.checkHours.toLong(), TimeUnit.HOURS)
+                    .setInitialDelay(s.checkHours.toLong(), TimeUnit.HOURS).setConstraints(c).build())
+        }
 
         fun runNow(ctx: Context, sourceId: String? = null) = WorkManager.getInstance(ctx).enqueue(
             OneTimeWorkRequestBuilder<SourceMonitorWorker>().setConstraints(online)

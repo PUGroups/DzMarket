@@ -2,6 +2,9 @@ package com.dz.market.core.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.dz.market.R
@@ -10,10 +13,10 @@ enum class Dest(val route: String, @StringRes val title: Int, val icon: ImageVec
     Dashboard("dashboard", R.string.nav_dashboard, Icons.Default.Dashboard, true),
     Physical("physical", R.string.nav_physical, Icons.Default.Inventory2, true),
     Digital("digital", R.string.nav_digital, Icons.Default.Cloud, true),
-    Trending("trending", R.string.nav_trending, Icons.Default.TrendingUp, true),
+    Trending("trending", R.string.nav_trending, Icons.AutoMirrored.Filled.TrendingUp, true),
     Discovery("discovery", R.string.nav_discovery, Icons.Default.Search),
-    PriceHistory("price_history", R.string.nav_price_history, Icons.Default.ShowChart),
-    Comparison("comparison", R.string.nav_comparison, Icons.Default.CompareArrows),
+    PriceHistory("price_history", R.string.nav_price_history, Icons.AutoMirrored.Filled.ShowChart),
+    Comparison("comparison", R.string.nav_comparison, Icons.AutoMirrored.Filled.CompareArrows),
     Suppliers("suppliers", R.string.nav_suppliers, Icons.Default.LocalShipping),
     Competition("competition", R.string.nav_competition, Icons.Default.Groups),
     Calculator("calculator", R.string.nav_calculator, Icons.Default.Calculate),

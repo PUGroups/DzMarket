@@ -2,6 +2,8 @@ package com.dz.market.core.navigation
 
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
@@ -16,7 +18,15 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.dz.market.R
-import com.dz.market.core.designsystem.ComingNextScreen
+import com.dz.market.feature.trends.TrendsScreen
+import com.dz.market.feature.comparison.ComparisonScreen
+import com.dz.market.feature.suppliers.SuppliersScreen
+import com.dz.market.feature.competition.CompetitionScreen
+import com.dz.market.feature.aiassistant.AiScreen
+import com.dz.market.feature.watchlists.WatchlistsScreen
+import com.dz.market.feature.notifications.NotificationsScreen
+import com.dz.market.feature.reports.ReportsScreen
+import com.dz.market.feature.settings.SettingsScreen
 import com.dz.market.domain.model.ProductKind
 import com.dz.market.domain.util.SharedListing
 import com.dz.market.feature.calculator.CalculatorScreen
@@ -102,15 +112,16 @@ private fun Bar(titleRes: Int, isEdit: Boolean, onBack: () -> Unit, onMenu: (() 
     TopAppBar(
         title = { Text(stringResource(titleRes)) },
         navigationIcon = {
-            if (isEdit) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
-            else if (onMenu != null) IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, null) }
+            if (isEdit) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.nav_back)) }
+            else if (onMenu != null) IconButton(onClick = onMenu) { Icon(Icons.Default.Menu, stringResource(R.string.nav_menu)) }
         }
     )
 }
 
 @Composable
 private fun DrawerItems(current: Dest?, onClick: (Dest) -> Unit) {
-    Column(Modifier.padding(vertical = 8.dp)) {
+    // 16 وجهة لا تتسع لشاشة هاتف: القائمة تُمرَّر
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         Dest.entries.forEach { d ->
             NavigationDrawerItem(
                 label = { Text(stringResource(d.title)) },
@@ -138,7 +149,15 @@ private fun DzNavHost(
                     Dest.Discovery -> DiscoveryScreen()
                     Dest.Calculator -> CalculatorScreen()
                     Dest.SourceMonitor -> SourceMonitorScreen()
-                    else -> ComingNextScreen(d)
+                    Dest.Trending -> TrendsScreen()
+                    Dest.Comparison -> ComparisonScreen()
+                    Dest.Suppliers -> SuppliersScreen()
+                    Dest.Competition -> CompetitionScreen()
+                    Dest.Ai -> AiScreen()
+                    Dest.Watchlists -> WatchlistsScreen()
+                    Dest.Notifications -> NotificationsScreen()
+                    Dest.Reports -> ReportsScreen()
+                    Dest.Settings -> SettingsScreen()
                 }
             }
         }

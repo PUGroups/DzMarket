@@ -15,7 +15,7 @@ object DatabaseModule {
     // لا fallbackToDestructiveMigration: البيانات التاريخية لا تُحذف. أضف Migration عند رفع النسخة.
     @Provides @Singleton
     fun db(@ApplicationContext ctx: Context): DzDatabase =
-        Room.databaseBuilder(ctx, DzDatabase::class.java, "dz_market.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        Room.databaseBuilder(ctx, DzDatabase::class.java, DzDatabase.NAME).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
 
     @Provides fun productDao(db: DzDatabase) = db.productDao()
     @Provides fun priceHistoryDao(db: DzDatabase) = db.priceHistoryDao()

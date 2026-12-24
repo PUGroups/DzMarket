@@ -57,7 +57,7 @@ class MarketplaceSeeder @Inject constructor(
     private data class Review(val id: String, val policy: String, val result: SiteReview)
 
     /**
-     * مراجعة فعلية بفتح كل موقع وقراءة robots.txt وشروطه (المواقع الجزائرية فقط، REVIEW_DATE):
+     * مراجعة فعلية لبيانات المواقع وشروطها (REVIEW_DATE؛ التفاصيل والمصادر في docs/SITES.md):
      * Ouedkniss: المادة 9 من الشروط تمنع أي استخراج دون إذن كتابي. Kloufi: القسمان 8 و13 يمنعان الاستخراج الآلي.
      * Dlaladz: نحو 36 إعلاناً حقيقياً، بعضها بأسعار وهمية يستبعدها PriceSanity. Websoog: متجر حقيقي يعمل بـ JavaScript.
      * Jumia: غادرت الجزائر في فبراير 2026. Batolis: صفحة خادم فارغة. Bazaria: صفحة تعريف بلا إعلانات.
@@ -68,13 +68,22 @@ class MarketplaceSeeder @Inject constructor(
         Review("dlaladz", "AUTO_PROBE", SiteReview.REAL_DATA), Review("websoog", "AUTO_PROBE", SiteReview.REAL_UNMATCHED),
         Review("jumia_dz", "MANUAL_ONLY", SiteReview.CLOSED), Review("batolis", "MANUAL_ONLY", SiteReview.NO_LISTINGS),
         Review("bazaria", "MANUAL_ONLY", SiteReview.NO_LISTINGS), Review("alger_bazar", "MANUAL_ONLY", SiteReview.SUSPICIOUS),
-        Review("homecenter", "AUTO_PROBE", SiteReview.UNREACHABLE)
+        Review("homecenter", "AUTO_PROBE", SiteReview.UNREACHABLE),
+        // المواقع الرقمية: الشروط تمنع الاستخراج الآلي في كلها ما عدا itch.io (docs/SITES.md)
+        Review("codecanyon", "API_KEY_REQUIRED", SiteReview.API_ONLY), Review("themeforest", "API_KEY_REQUIRED", SiteReview.API_ONLY),
+        Review("envato_elements", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("creativefabrica", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
+        Review("creativemarket", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("gumroad", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
+        Review("etsy", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("udemy", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
+        Review("skillshare", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("producthunt", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
+        Review("appsumo", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("unity_asset_store", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
+        Review("unreal_marketplace", "MANUAL_ONLY", SiteReview.REPLACED), Review("itch_io", "AUTO_PROBE", SiteReview.REAL_DATA)
     )
 
     /** صفحات إعلانات فُتحت فعلاً ووُجدت فيها منتجات بأسعار. */
     private val listingPages = listOf(
         MonitoredSourceEntity(sourceId = "dlaladz_browse", name = "Dlaladz", url = "https://dlaladz.com/browse", marketplaceId = "dlaladz"),
-        MonitoredSourceEntity(sourceId = "websoog_offers", name = "Websoog", url = "https://www.websoog.com/websoog-app/?lang=fr#/offers", marketplaceId = "websoog", renderJs = true)
+        MonitoredSourceEntity(sourceId = "websoog_offers", name = "Websoog", url = "https://www.websoog.com/websoog-app/?lang=fr#/offers", marketplaceId = "websoog", renderJs = true),
+        MonitoredSourceEntity(sourceId = "itch_assets", name = "itch.io", url = "https://itch.io/game-assets", marketplaceId = "itch_io")
     )
 
     /** يضيف المواقع الناقصة فقط ولا يلمس حالة موقع موجود. يعيد true إن أُضيف جديد. */

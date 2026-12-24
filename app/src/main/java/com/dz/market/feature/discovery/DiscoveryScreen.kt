@@ -27,6 +27,8 @@ import com.dz.market.R
 import com.dz.market.core.database.entity.DiscoveredListingEntity
 import com.dz.market.core.database.entity.MarketplaceEntity
 import com.dz.market.core.designsystem.DropdownField
+import com.dz.market.core.designsystem.FormDialog
+import com.dz.market.core.designsystem.TextInput
 import com.dz.market.domain.model.SiteReview
 import com.dz.market.domain.quality.ListingQuality
 import com.dz.market.domain.util.MoneyFormat
@@ -140,6 +142,8 @@ private fun SourcesTab(vm: DiscoveryViewModel) {
     val markets by vm.marketplaces.collectAsStateWithLifecycle()
     val uri = LocalUriHandler.current
     val dateFmt = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+    var apiFor by remember { mutableStateOf<MarketplaceEntity?>(null) }
+    val apiMessage by vm.apiMessage.collectAsStateWithLifecycle()
     var dialogFor by remember { mutableStateOf<MarketplaceEntity?>(null) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -160,6 +164,7 @@ private fun SourcesTab(vm: DiscoveryViewModel) {
                         Text(stringResource(R.string.review_date, dateFmt.format(Date(it))), style = MaterialTheme.typography.bodySmall)
                     }
                     Text(stringResource(policyRes(m.policy)), style = MaterialTheme.typography.bodySmall)
+                    if (m.review == SiteReview.API_ONLY) TextButton(onClick = { apiFor = m }) { Text(stringResource(R.string.env_search)) }
                     if (m.policy != "AUTO_PROBE" && m.review != SiteReview.CLOSED)
                         TextButton(onClick = { runCatching { uri.openUri(m.baseUrl) } }) { Text(stringResource(R.string.disc_open)) }
                     if (m.policy == "AUTO_PROBE") {
@@ -173,6 +178,11 @@ private fun SourcesTab(vm: DiscoveryViewModel) {
             }
         }
     }
+    apiFor?.let { m ->
+        var term by remember { mutableStateOf("") }
+        FormDialog(R.string.env_search, term.isNotBlank(), { apiFor = null }, { vm.searchEnvato(m, term); apiFor = null }) { TextInput(term, { term = it }, R.string.tr_term) }
+    }
+    apiMessage?.let { msg -> AlertDialog({ vm.apiMessage.value = null }, { TextButton({ vm.apiMessage.value = null }) { Text(stringResource(R.string.ok)) } }, text = { Text(msg) }) }
     dialogFor?.let { m -> SourceDialog(fixedName = m.name, onDismiss = { dialogFor = null }) { vm.addPage(m, it); dialogFor = null } }
 }
 

@@ -59,3 +59,21 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_source_observations_sourceId_checkedAt` ON `source_observations` (`sourceId`, `checkedAt`)")
     }
 }
+
+/** عروض الموردين وعناصر قوائم المراقبة. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `supplier_offers` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `productId` TEXT NOT NULL, `supplierId` TEXT NOT NULL, `priceMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL,
+            `shippingMinor` INTEGER, `minQuantity` INTEGER NOT NULL, `recordedAt` INTEGER NOT NULL,
+            FOREIGN KEY(`productId`) REFERENCES `products`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE ,
+            FOREIGN KEY(`supplierId`) REFERENCES `suppliers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_supplier_offers_productId` ON `supplier_offers` (`productId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_supplier_offers_supplierId` ON `supplier_offers` (`supplierId`)")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `watchlist_items` (`watchlistId` INTEGER NOT NULL, `productId` TEXT NOT NULL,
+            `targetMinor` INTEGER, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`watchlistId`, `productId`),
+            FOREIGN KEY(`watchlistId`) REFERENCES `watchlists`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE ,
+            FOREIGN KEY(`productId`) REFERENCES `products`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_watchlist_items_productId` ON `watchlist_items` (`productId`)")
+    }
+}
