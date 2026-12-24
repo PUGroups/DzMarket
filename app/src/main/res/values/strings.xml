@@ -201,4 +201,6 @@
     <string name="sm_log">Change log</string>
     <string name="sm_ack">Acknowledge</string>
     <string name="sm_add_source">Add source</string>
+    <string name="ph_other_currency">%1$d record(s) in another currency are not shown; this chart uses %2$s only.</string>
+    <string name="sm_paused">Collection paused until you acknowledge the critical change in the log below.</string>
 </resources>

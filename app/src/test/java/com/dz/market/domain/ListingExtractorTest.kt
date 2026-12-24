@@ -65,4 +65,14 @@ class ListingExtractorTest {
         val r = ListingExtractor.extract("<html><body>hello</body></html>", page)
         assertEquals(ExtractionMethod.NONE, r.method); assertTrue(r.listings.isEmpty())
     }
+
+    @Test fun jsonLdThreeDecimalsIsNotThousands() {
+        val html = """<script type="application/ld+json">{"@type":"Product","name":"A","offers":{"price":"45000.000","priceCurrency":"DZD"}}</script>"""
+        assertEquals(4_500_000L, ListingExtractor.extract(html, page).listings[0].priceMinor)
+    }
+
+    @Test fun microdataVisiblePriceText() {
+        val html = """<div itemscope itemtype="https://schema.org/Product"><span itemprop="name">A</span><span itemprop="price">45 000 DA</span></div>"""
+        assertEquals(4_500_000L, ListingExtractor.extract(html, page).listings[0].priceMinor)
+    }
 }

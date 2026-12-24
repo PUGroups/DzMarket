@@ -1,7 +1,6 @@
 package com.dz.market.domain.extraction
 
 import com.dz.market.domain.model.Availability
-import com.dz.market.domain.util.MoneyParser
 import com.dz.market.domain.util.PriceText
 import kotlinx.serialization.json.*
 import org.jsoup.Jsoup
@@ -83,7 +82,7 @@ object ListingExtractor {
         return ExtractedListing(
             title = name.take(300),
             url = abs(pageUrl, rawUrl),
-            priceMinor = priceRaw?.let(MoneyParser::toMinor),
+            priceMinor = priceRaw?.let(PriceText::parseMachine),
             currency = offer?.str("priceCurrency")?.uppercase() ?: "DZD",
             imageUrl = imageOf(o["image"])?.let { abs(pageUrl, it) },
             brand = when (val b = o["brand"]) { is JsonPrimitive -> b.contentOrNull; is JsonObject -> b.str("name"); else -> null },
@@ -113,12 +112,15 @@ object ListingExtractor {
         doc.select("[itemtype*=\"schema.org/Product\"]").mapNotNull { el ->
             val name = el.selectFirst("[itemprop=name]")?.let { it.attr("content").ifBlank { it.text() } }?.trim()
             if (name.isNullOrBlank()) return@mapNotNull null
-            val priceText = el.selectFirst("[itemprop=price]")?.let { it.attr("content").ifBlank { it.text() } }
+            val priceEl = el.selectFirst("[itemprop=price]")
+            // content قيمة آلية (schema.org)، أما النص الظاهر فيُقرأ كما يكتبه الموقع للزوار
+            val price = priceEl?.attr("content")?.ifBlank { null }?.let(PriceText::parseMachine)
+                ?: priceEl?.text()?.let(PriceText::parse)
             val cur = el.selectFirst("[itemprop=priceCurrency]")?.let { it.attr("content").ifBlank { it.text() } }?.trim()?.uppercase()
             ExtractedListing(
                 title = name.take(300),
                 url = el.selectFirst("a[href]")?.absUrl("href")?.ifBlank { null } ?: doc.location(),
-                priceMinor = priceText?.let(MoneyParser::toMinor),
+                priceMinor = price,
                 currency = cur?.ifBlank { null } ?: "DZD",
                 imageUrl = el.selectFirst("img[src]")?.absUrl("src")?.ifBlank { null },
                 brand = null, seller = null, availability = Availability.UNKNOWN

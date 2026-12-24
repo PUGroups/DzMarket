@@ -55,5 +55,11 @@ interface SourceMonitorDao {
     suspend fun pruneSnapshots(id: String)
     @Insert suspend fun insertEvents(e: List<ChangeEventEntity>)
     @Query("SELECT * FROM source_change_events ORDER BY detectedAt DESC LIMIT 200") fun events(): Flow<List<ChangeEventEntity>>
-    @Query("UPDATE source_change_events SET acknowledged = 1 WHERE id = :id") suspend fun acknowledge(id: Long)
+    /** الاطلاع على تغيير يشمل تكراراته السابقة من نفس النوع والمصدر. */
+    @Query("UPDATE source_change_events SET acknowledged = 1 WHERE sourceId = :sourceId AND type = :type AND id <= :id")
+    suspend fun acknowledge(sourceId: String, type: String, id: Long)
+    @Query("SELECT COUNT(*) FROM source_change_events WHERE sourceId = :id AND severity = 'CRITICAL' AND acknowledged = 0")
+    suspend fun openCriticalCount(id: String): Int
+    @Query("SELECT DISTINCT sourceId FROM source_change_events WHERE severity = 'CRITICAL' AND acknowledged = 0")
+    fun pausedSourceIds(): Flow<List<String>>
 }

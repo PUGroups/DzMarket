@@ -38,4 +38,9 @@ class PriceCsvParserTest {
     }
 
     @Test fun badHeader() = assertEquals(0, PriceCsvParser.parse("a,b\n1,2", byName, ids).rows.size)
+
+    @Test fun blankCurrencyUsesProductCurrency() {
+        val r = PriceCsvParser.parse("product_id,price\np1,20", byName, ids, ZoneOffset.UTC, currencyById = mapOf("p1" to "EUR"))
+        assertEquals("EUR", r.rows[0].currency)
+    }
 }

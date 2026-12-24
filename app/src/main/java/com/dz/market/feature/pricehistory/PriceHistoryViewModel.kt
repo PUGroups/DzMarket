@@ -22,7 +22,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
-private data class Query(val id: String?, val range: RangeOption, val from: String, val to: String)
+private data class Query(val id: String?, val currency: String, val range: RangeOption, val from: String, val to: String)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -42,15 +42,29 @@ class PriceHistoryViewModel @Inject constructor(
     val customTo = MutableStateFlow("")
     val message = MutableStateFlow<String?>(null)
 
+    private val request: Flow<Query> =
+        combine(selectedId, range, customFrom, customTo, products) { id, r, f, t, list ->
+            Query(id, list.firstOrNull { it.id == id }?.currency ?: "DZD", r, f, t)
+        }.distinctUntilChanged()
+
+    /** أسعار بعملة المنتج فقط: لا نخلط الدينار والأورو في رسم أو متوسط واحد. */
     val points: StateFlow<List<PricePoint>> =
-        combine(selectedId, range, customFrom, customTo) { id, r, f, t -> Query(id, r, f, t) }
+        request
             .flatMapLatest { q ->
                 val id = q.id
                 val b = bounds(q.range, q.from, q.to)
                 if (id == null || b == null) flowOf(emptyList<PricePoint>())
-                else dao.observeBetween(id, b.first, b.second).map { rows -> rows.map { PricePoint(it.recordedAt, it.priceMinor) } }
+                else dao.observeBetween(id, q.currency, b.first, b.second).map { rows -> rows.map { PricePoint(it.recordedAt, it.priceMinor) } }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val otherCurrencyCount: StateFlow<Int> =
+        request
+            .flatMapLatest { q ->
+                val b = bounds(q.range, q.from, q.to)
+                if (q.id == null || b == null) flowOf(0) else dao.observeOtherCurrencyCount(q.id, q.currency, b.first, b.second)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val stats: StateFlow<PriceStats?> =
         points.map { PriceStatsCalculator.compute(it) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -98,13 +112,13 @@ class PriceHistoryViewModel @Inject constructor(
             val all = productDao.allActive()
             val result = PriceCsvParser.parse(
                 text, productsByName = all.associate { it.name.trim().lowercase() to it.id },
-                productIds = all.map { it.id }.toSet()
+                productIds = all.map { it.id }.toSet(),
+                currencyById = all.associate { it.id to it.currency }
             )
-            val currencies = all.associate { it.id to it.currency }
             for (row in result.rows.sortedBy { it.timeMs }.take(20_000)) {
                 repo.record(
                     productId = row.productId, priceMinor = row.priceMinor,
-                    currency = row.currency.ifBlank { currencies[row.productId] ?: "DZD" },
+                    currency = row.currency,
                     sourceId = row.source, seller = row.seller, origin = DataOrigin.IMPORTED, at = row.timeMs
                 )
             }

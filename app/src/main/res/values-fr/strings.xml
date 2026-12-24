@@ -201,4 +201,6 @@
     <string name="sm_log">Journal des changements</string>
     <string name="sm_ack">Pris en compte</string>
     <string name="sm_add_source">Ajouter une source</string>
+    <string name="ph_other_currency">%1$d relevé(s) dans une autre devise non affiché(s) ; ce graphique est en %2$s uniquement.</string>
+    <string name="sm_paused">Collecte suspendue tant que vous n\'avez pas pris connaissance du changement critique ci-dessous.</string>
 </resources>

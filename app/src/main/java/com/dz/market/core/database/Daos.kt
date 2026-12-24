@@ -28,13 +28,16 @@ interface PriceHistoryDao {
     @Insert suspend fun insert(row: PriceHistoryEntity): Long
 
     @Query("""SELECT * FROM price_history
-              WHERE productId = :productId AND recordedAt <= :at
+              WHERE productId = :productId AND currency = :currency AND recordedAt <= :at
                 AND ((:src IS NULL AND sourceId IS NULL) OR sourceId = :src)
               ORDER BY recordedAt DESC, id DESC LIMIT 1""")
-    suspend fun latestAtOrBefore(productId: String, src: String?, at: Long): PriceHistoryEntity?
+    suspend fun latestAtOrBefore(productId: String, currency: String, src: String?, at: Long): PriceHistoryEntity?
 
-    @Query("SELECT * FROM price_history WHERE productId = :productId AND recordedAt BETWEEN :from AND :to ORDER BY recordedAt ASC, id ASC")
-    fun observeBetween(productId: String, from: Long, to: Long): Flow<List<PriceHistoryEntity>>
+    @Query("SELECT * FROM price_history WHERE productId = :productId AND currency = :currency AND recordedAt BETWEEN :from AND :to ORDER BY recordedAt ASC, id ASC")
+    fun observeBetween(productId: String, currency: String, from: Long, to: Long): Flow<List<PriceHistoryEntity>>
+
+    @Query("SELECT COUNT(*) FROM price_history WHERE productId = :productId AND currency <> :currency AND recordedAt BETWEEN :from AND :to")
+    fun observeOtherCurrencyCount(productId: String, currency: String, from: Long, to: Long): Flow<Int>
 }
 
 @Dao

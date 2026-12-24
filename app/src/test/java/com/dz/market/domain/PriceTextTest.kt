@@ -15,4 +15,12 @@ class PriceTextTest {
         assertEquals("USD", PriceText.currencyOrDefault("$ 12"))
         assertEquals("DZD", PriceText.currencyOrDefault("45 000 DA"))
     }
+
+    @Test fun machinePriceDotIsAlwaysDecimal() {
+        assertEquals(4_500_000L, PriceText.parseMachine("45000.000"))
+        assertEquals(1_999L, PriceText.parseMachine("19.99"))
+        assertEquals(4_500_000L, PriceText.parseMachine("4.5E4"))
+        assertEquals(200_000L, PriceText.parseMachine("2 000"))
+        assertNull(PriceText.parseMachine("-5"))
+    }
 }

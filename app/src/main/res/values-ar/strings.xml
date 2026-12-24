@@ -201,4 +201,6 @@
     <string name="sm_log">سجل التغييرات</string>
     <string name="sm_ack">تم الاطلاع</string>
     <string name="sm_add_source">إضافة مصدر</string>
+    <string name="ph_other_currency">%1$d سجل بعملة أخرى غير معروض؛ هذا الرسم بعملة %2$s فقط.</string>
+    <string name="sm_paused">الجمع متوقف حتى تطّلع على التغيير الحرج في السجل أدناه.</string>
 </resources>

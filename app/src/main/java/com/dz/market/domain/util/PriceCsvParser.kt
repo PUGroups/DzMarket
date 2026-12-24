@@ -16,7 +16,8 @@ object PriceCsvParser {
 
     fun parse(
         text: String, productsByName: Map<String, String>, productIds: Set<String>,
-        zone: ZoneId = ZoneId.systemDefault(), now: Long = System.currentTimeMillis()
+        zone: ZoneId = ZoneId.systemDefault(), now: Long = System.currentTimeMillis(),
+        currencyById: Map<String, String> = emptyMap()
     ): CsvParseResult {
         val lines = text.removePrefix("\uFEFF").lines().filter { it.isNotBlank() }
         if (lines.isEmpty()) return CsvParseResult(emptyList(), listOf("empty file"))
@@ -40,7 +41,7 @@ object PriceCsvParser {
             if (id == null) { errors += "line $lineNo: product not found"; continue }
             val price = MoneyParser.toMinor(col(iPrice))
             if (price == null) { errors += "line $lineNo: invalid price"; continue }
-            val cur = col(iCur).ifBlank { "DZD" }.uppercase()
+            val cur = col(iCur).ifBlank { currencyById[id] ?: "DZD" }.uppercase()
             if (cur !in currencies) { errors += "line $lineNo: unsupported currency $cur"; continue }
             val time = if (col(iDate).isBlank()) now else parseDate(col(iDate), zone)
             if (time == null) { errors += "line $lineNo: invalid date"; continue }

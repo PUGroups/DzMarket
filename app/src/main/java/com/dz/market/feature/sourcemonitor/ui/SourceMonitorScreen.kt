@@ -32,8 +32,9 @@ class SourceMonitorViewModel @Inject constructor(
 ) : ViewModel() {
     val sources = dao.sources().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val events = dao.events().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val paused = dao.pausedSourceIds().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun checkNow(id: String? = null) = SourceMonitorWorker.runNow(ctx, id)
-    fun ack(id: Long) = viewModelScope.launch { dao.acknowledge(id) }
+    fun ack(e: ChangeEventEntity) = viewModelScope.launch { dao.acknowledge(e.sourceId, e.type, e.id) }
     fun addSource(i: SourceInput) = viewModelScope.launch {
         val id = dao.createSource(i.name, i.url, null, i.renderJs, i.waitSelector, i.itemCss, i.titleCss, i.priceCss)
         SourceMonitorWorker.runNow(ctx, id)
@@ -44,6 +45,7 @@ class SourceMonitorViewModel @Inject constructor(
 fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
     val sources by vm.sources.collectAsStateWithLifecycle()
     val events by vm.events.collectAsStateWithLifecycle()
+    val paused by vm.paused.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     val fmt = remember { DateFormat.getDateTimeInstance() }
 
@@ -73,6 +75,8 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
                             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
                         )
                         Text(s.url, style = MaterialTheme.typography.bodySmall)
+                        if (s.sourceId in paused)
+                            Text(stringResource(R.string.sm_paused), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         Text(
                             s.lastCheckedAt?.let { stringResource(R.string.sm_last_checked, fmt.format(Date(it))) } ?: stringResource(R.string.sm_never),
                             style = MaterialTheme.typography.bodySmall
@@ -93,7 +97,7 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
                     Column(Modifier.padding(12.dp)) {
                         Text("${e.severity} • ${e.type} • ${e.sourceId}", style = MaterialTheme.typography.labelMedium)
                         Text(e.message)
-                        if (!e.acknowledged) TextButton(onClick = { vm.ack(e.id) }) { Text(stringResource(R.string.sm_ack)) }
+                        if (!e.acknowledged) TextButton(onClick = { vm.ack(e) }) { Text(stringResource(R.string.sm_ack)) }
                     }
                 }
             }

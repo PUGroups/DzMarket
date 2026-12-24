@@ -27,14 +27,15 @@ class DiscoveryRepository @Inject constructor(private val dao: DiscoveryDao) {
                 item.priceMinor?.let { dao.insertPrice(DiscoveredPriceEntity(listingId = id, priceMinor = it, currency = item.currency, observedAt = now)) }
             } else {
                 val newPrice = item.priceMinor
-                val changed = newPrice != null && newPrice != old.priceMinor
+                val sameCurrency = item.currency == old.currency
+                val changed = newPrice != null && (newPrice != old.priceMinor || !sameCurrency)
                 dao.update(
                     old.copy(
                         title = item.title, imageUrl = item.imageUrl ?: old.imageUrl, lastSeenAt = now,
                         priceMinor = newPrice ?: old.priceMinor, currency = if (newPrice != null) item.currency else old.currency,
                         availability = item.availability,
-                        previousPriceMinor = if (changed) old.priceMinor else old.previousPriceMinor,
-                        changePercent = if (changed) PriceMath.percentChange(old.priceMinor, newPrice!!) else old.changePercent
+                        previousPriceMinor = if (changed) old.priceMinor.takeIf { sameCurrency } else old.previousPriceMinor,
+                        changePercent = if (changed) PriceMath.percentChange(old.priceMinor.takeIf { sameCurrency }, newPrice!!) else old.changePercent
                     )
                 )
                 if (changed) dao.insertPrice(DiscoveredPriceEntity(listingId = old.id, priceMinor = newPrice!!, currency = item.currency, observedAt = now))

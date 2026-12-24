@@ -37,6 +37,7 @@ fun PriceHistoryScreen(vm: PriceHistoryViewModel = hiltViewModel()) {
     val points by vm.points.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
     val rangeValid by vm.rangeValid.collectAsStateWithLifecycle()
+    val otherCount by vm.otherCurrencyCount.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
 
     val snackbar = remember { SnackbarHostState() }
@@ -86,6 +87,9 @@ fun PriceHistoryScreen(vm: PriceHistoryViewModel = hiltViewModel()) {
                         }
                         if (!rangeValid) Text(stringResource(R.string.ph_invalid_range), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
+                }
+                if (otherCount > 0) item {
+                    Text(stringResource(R.string.ph_other_currency, otherCount, currency), style = MaterialTheme.typography.bodySmall)
                 }
                 val s = stats
                 if (s == null) {
