@@ -17,7 +17,7 @@ import com.dz.market.feature.sourcemonitor.domain.Finding
 import androidx.compose.ui.platform.LocalContext
 import com.dz.market.core.database.NotificationDao
 import com.dz.market.core.designsystem.EmptyState
-import com.dz.market.core.designsystem.stateOf
+import com.dz.market.core.designsystem.loadingStateOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.text.DateFormat
