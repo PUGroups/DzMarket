@@ -21,6 +21,7 @@ import javax.inject.Inject
 enum class FormError { NAME_REQUIRED, SELLING, SUPPLIER, SHIPPING, SUBSCRIPTION, RENEWAL }
 
 data class ProductForm(
+    val currency: String = AppCurrency.DZD.name,
     val name: String = "", val categoryKey: String = "", val brand: String = "", val model: String = "",
     val imageUrl: String = "", val selling: String = "", val supplier: String = "", val shipping: String = "",
     val sourceUrl: String = "", val notes: String = "",
@@ -63,6 +64,7 @@ class ProductEditViewModel @Inject constructor(
         val lic = if (digital) licenses.get(id) else null
         val off = if (digital) offers.getPrimary(id) else null
         _form.value = ProductForm(
+            currency = p.currency,
             name = p.name, categoryKey = p.categoryKey, brand = p.brand.orEmpty(), model = p.model.orEmpty(),
             imageUrl = p.imageUrl.orEmpty(),
             selling = p.sellingPriceMinor?.let(MoneyFormat::toInput).orEmpty(),
@@ -108,7 +110,7 @@ class ProductEditViewModel @Inject constructor(
                 sellingPriceMinor = selling,
                 supplierPriceMinor = if (physical) supplier else null,
                 shippingMinor = if (physical) shipping else null,
-                currency = old?.currency ?: "DZD",
+                currency = f.currency,
                 competition = f.competition,
                 sourceUrl = f.sourceUrl.trim().ifBlank { null },
                 availability = f.availability, dataOrigin = f.origin,
@@ -117,8 +119,8 @@ class ProductEditViewModel @Inject constructor(
                 createdAt = old?.createdAt ?: now, archived = false
             )
             products.upsert(product)
-            // سجل جديد في التاريخ فقط عند تغيّر السعر؛ لا تعديل لأي سجل قديم.
-            if (selling != null && selling != old?.sellingPriceMinor)
+            // سجل جديد في التاريخ فقط عند تغيّر السعر أو عملته؛ لا تعديل لأي سجل قديم.
+            if (selling != null && (selling != old?.sellingPriceMinor || f.currency != old.currency))
                 prices.record(
                     productId = id, priceMinor = selling, currency = product.currency,
                     originalUrl = product.sourceUrl, availability = f.availability, origin = f.origin, at = now

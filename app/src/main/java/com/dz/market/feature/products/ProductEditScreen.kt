@@ -51,6 +51,12 @@ fun ProductEditScreen(onDone: () -> Unit, vm: ProductEditViewModel = hiltViewMod
         }
         Field(R.string.field_image_url, form.imageUrl, { v -> vm.update { it.copy(imageUrl = v) } }, keyboard = KeyboardType.Uri)
 
+        // عملة واحدة لكل مبالغ المنتج؛ تبقى العملة المستوردة ظاهرة حتى لو لم تكن من الثلاث
+        DropdownField(
+            label = stringResource(R.string.field_currency), valueText = form.currency,
+            options = (AppCurrency.entries.map { it.name } + form.currency).distinct(), optionLabel = { it },
+            onSelect = { c -> vm.update { it.copy(currency = c) } }, modifier = full
+        )
         Field(if (digital) R.string.field_official_price else R.string.field_selling_price, form.selling,
             { v -> vm.update { it.copy(selling = v) } }, error = FormError.SELLING in errors,
             errorText = R.string.err_amount, keyboard = KeyboardType.Decimal)

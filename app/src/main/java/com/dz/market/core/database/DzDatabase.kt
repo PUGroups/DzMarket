@@ -10,9 +10,10 @@ import com.dz.market.feature.sourcemonitor.data.*
         ProductEntity::class, PriceHistoryEntity::class, WatchlistEntity::class, NotificationEntity::class,
         SupplierEntity::class, DigitalVendorEntity::class, MarketplaceEntity::class, ListingEntity::class,
         OfferEntity::class, LicenseEntity::class, DiscoveredListingEntity::class, DiscoveredPriceEntity::class,
-        MonitoredSourceEntity::class, SelectorRuleEntity::class, SnapshotEntity::class, ChangeEventEntity::class
+        MonitoredSourceEntity::class, SelectorRuleEntity::class, SnapshotEntity::class, ChangeEventEntity::class,
+        ExchangeRateEntity::class, ProfitCalculationEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class DzDatabase : RoomDatabase() {
@@ -28,4 +29,6 @@ abstract class DzDatabase : RoomDatabase() {
     abstract fun listingDao(): ListingDao
     abstract fun discoveryDao(): DiscoveryDao
     abstract fun sourceMonitorDao(): SourceMonitorDao
+    abstract fun exchangeRateDao(): ExchangeRateDao
+    abstract fun profitCalculationDao(): ProfitCalculationDao
 }

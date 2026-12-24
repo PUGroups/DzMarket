@@ -20,6 +20,8 @@ activity = "1.9.2"
 coreKtx = "1.13.1"
 junit = "4.13.2"
 mockk = "1.13.12"
+robolectric = "4.13"
+androidxTestCore = "1.6.1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -55,6 +57,8 @@ datastore-preferences = { module = "androidx.datastore:datastore-preferences", v
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 junit = { module = "junit:junit", version.ref = "junit" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
 
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.2" }
 

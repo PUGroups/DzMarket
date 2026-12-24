@@ -105,3 +105,21 @@ interface DiscoveryDao {
     @Query("UPDATE discovered_listings SET productId = :productId WHERE id = :id")
     suspend fun linkProduct(id: Long, productId: String)
 }
+
+/** إضافة وقراءة فقط، مثل سجل الأسعار. */
+@Dao
+interface ExchangeRateDao {
+    @Insert suspend fun insert(r: ExchangeRateEntity): Long
+    @Query("SELECT * FROM exchange_rates WHERE id IN (SELECT MAX(id) FROM exchange_rates GROUP BY currency, type)")
+    fun observeCurrent(): Flow<List<ExchangeRateEntity>>
+    @Query("SELECT * FROM exchange_rates ORDER BY id DESC LIMIT 100")
+    fun observeHistory(): Flow<List<ExchangeRateEntity>>
+}
+
+@Dao
+interface ProfitCalculationDao {
+    @Insert suspend fun insert(c: ProfitCalculationEntity): Long
+    @Query("SELECT * FROM profit_calculations ORDER BY createdAt DESC, id DESC")
+    fun observeAll(): Flow<List<ProfitCalculationEntity>>
+    @Query("DELETE FROM profit_calculations WHERE id = :id") suspend fun delete(id: Long)
+}

@@ -11,7 +11,11 @@ enum class ProductSort(@StringRes val labelRes: Int) {
 }
 
 object ProductFilter {
-    fun apply(items: List<ProductEntity>, query: String, categoryKey: String?, sort: ProductSort): List<ProductEntity> {
+    /** [comparablePrice] يوحّد العملة قبل الفرز بالسعر؛ null (سعر صرف ناقص) يذهب لآخر القائمة. */
+    fun apply(
+        items: List<ProductEntity>, query: String, categoryKey: String?, sort: ProductSort,
+        comparablePrice: (ProductEntity) -> Long? = { it.sellingPriceMinor }
+    ): List<ProductEntity> {
         val q = query.trim().lowercase()
         val filtered = items.filter { p ->
             (categoryKey == null || p.categoryKey == categoryKey) &&
@@ -20,8 +24,8 @@ object ProductFilter {
         return when (sort) {
             ProductSort.NEWEST -> filtered.sortedByDescending { it.createdAt }
             ProductSort.NAME -> filtered.sortedBy { it.name.lowercase() }
-            ProductSort.PRICE_ASC -> filtered.sortedWith(compareBy(nullsLast<Long>()) { p: ProductEntity -> p.sellingPriceMinor })
-            ProductSort.PRICE_DESC -> filtered.sortedWith(compareByDescending<ProductEntity> { it.sellingPriceMinor })
+            ProductSort.PRICE_ASC -> filtered.sortedWith(compareBy(nullsLast<Long>()) { p: ProductEntity -> comparablePrice(p) })
+            ProductSort.PRICE_DESC -> filtered.sortedWith(compareByDescending<ProductEntity> { comparablePrice(it) })
             ProductSort.MARGIN_DESC -> filtered.sortedWith(compareByDescending<ProductEntity> {
                 ProfitEstimate.marginPercent(it.sellingPriceMinor, it.supplierPriceMinor, it.shippingMinor)
             })

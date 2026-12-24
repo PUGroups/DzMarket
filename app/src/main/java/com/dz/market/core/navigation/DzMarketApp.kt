@@ -17,6 +17,7 @@ import androidx.navigation.navArgument
 import com.dz.market.R
 import com.dz.market.core.designsystem.ComingNextScreen
 import com.dz.market.domain.model.ProductKind
+import com.dz.market.feature.calculator.CalculatorScreen
 import com.dz.market.feature.dashboard.DashboardScreen
 import com.dz.market.feature.digitalproducts.DigitalProductsScreen
 import com.dz.market.feature.discovery.DiscoveryScreen
@@ -122,6 +123,7 @@ private fun DzNavHost(
                     Dest.Digital -> DigitalProductsScreen(openEdit)
                     Dest.PriceHistory -> PriceHistoryScreen()
                     Dest.Discovery -> DiscoveryScreen()
+                    Dest.Calculator -> CalculatorScreen()
                     Dest.SourceMonitor -> SourceMonitorScreen()
                     else -> ComingNextScreen(d)
                 }

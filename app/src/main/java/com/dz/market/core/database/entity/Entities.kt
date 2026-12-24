@@ -171,6 +171,30 @@ data class DiscoveredListingEntity(
     val productId: String? = null
 )
 
+/** أسعار صرف أدخلها المستخدم. إضافة فقط: آخر سجل لكل (عملة، نوع) هو الساري. */
+@Entity(tableName = "exchange_rates", indices = [Index("currency", "type")])
+data class ExchangeRateEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val currency: AppCurrency,
+    val type: RateType,
+    /** عدد الدنانير مقابل وحدة واحدة × 10000 */
+    val dzdPerUnitE4: Long,
+    val recordedAt: Long = System.currentTimeMillis()
+)
+
+/** حساب محفوظ: المدخلات كما كُتبت (JSON) مع النتيجة وقت الحفظ. */
+@Entity(tableName = "profit_calculations", indices = [Index("createdAt")])
+data class ProfitCalculationEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val kind: ProductKind,
+    val currency: AppCurrency,
+    val inputsJson: String,
+    val netProfitMinor: Long,
+    val marginPercent: Double? = null,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 /** أسعار المنتجات المكتشفة: إضافة فقط. */
 @Entity(
     tableName = "discovered_prices",
