@@ -6,32 +6,43 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.*
+import com.dz.market.core.database.MarketplaceDao
+import com.dz.market.core.network.WebViewRenderer
+import com.dz.market.data.repository.DiscoveryRepository
+import com.dz.market.domain.extraction.*
 import com.dz.market.feature.sourcemonitor.data.*
 import com.dz.market.feature.sourcemonitor.domain.*
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URI
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltWorker
 class SourceMonitorWorker @AssistedInject constructor(
     @Assisted ctx: Context, @Assisted params: WorkerParameters,
     private val dao: SourceMonitorDao, private val client: OkHttpClient,
-    private val renderer: com.dz.market.core.network.WebViewRenderer
+    private val renderer: WebViewRenderer, private val discovery: DiscoveryRepository,
+    private val markets: MarketplaceDao
 ) : CoroutineWorker(ctx, params) {
 
     private val json = Json { ignoreUnknownKeys = true }
     // User-Agent صريح يعرّف التطبيق (بدون انتحال متصفح)
-    private val ua = "DZMarketIntelligence-Monitor/1.0 (contact: you@example.com)"
+    private val ua = "DZMarketIntelligence/1.0 (personal market research app)"
 
     override suspend fun doWork(): Result {
         val only = inputData.getString("sourceId")
         val sources = dao.enabledSources().filter { only == null || it.sourceId == only }
-        for (s in sources) runCatching { check(s) }
+        for ((i, s) in sources.withIndex()) {
+            if (i > 0) delay(2_000) // مهلة بين الطلبات احتراماً للمواقع
+            try { check(s) } catch (e: CancellationException) { throw e } catch (e: Exception) { /* مصدر واحد لا يوقف البقية */ }
+        }
         return Result.success()
     }
 
@@ -50,13 +61,26 @@ class SourceMonitorWorker @AssistedInject constructor(
             else get(s.url).let { Triple(it.first, s.url, it.second) }
         } catch (e: Exception) {
             // الإلغاء الحقيقي للعمل يُعاد رميه؛ أما انتهاء المهلة وأخطاء الشبكة فتُسجَّل كتغيير في المصدر
-            if (e is kotlin.coroutines.cancellation.CancellationException && e !is kotlinx.coroutines.TimeoutCancellationException) throw e
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
             save(s, now, listOf(ChangeFinding(ChangeType.HTTP_ERROR, Severity.MAJOR, "تعذّر تحميل الصفحة: ${e.javaClass.simpleName}")), null)
             return
         }
         val (status, finalUrl, body) = fetched
-        val rules = dao.rules(s.sourceId).map { SelectorRule(it.name, it.css, it.attr, it.type) }
-        val snap = StructureFingerprinter.build(s.sourceId, s.url, status, finalUrl, body, rules, robots, now)
+
+        val ruleRows = dao.rules(s.sourceId)
+        val rules = ruleRows.map { SelectorRule(it.name, it.css, it.attr, it.type) }
+        val base = StructureFingerprinter.build(s.sourceId, s.url, status, finalUrl, body, rules, robots, now)
+
+        // استخراج المنتجات: فقط من صفحة سليمة (لا حجب ولا خطأ HTTP)
+        val container = ruleRows.firstOrNull { it.name == "item" }?.css
+        val itemRules = container?.let {
+            SelectorItemRules(it, ruleRows.firstOrNull { r -> r.name == "item.title" }?.css, ruleRows.firstOrNull { r -> r.name == "item.price" }?.css)
+        }
+        val ex = if (base.blockSignal == null && status < 400) ListingExtractor.extract(body, finalUrl, itemRules)
+        else ExtractionResult(ExtractionMethod.NONE, emptyList())
+        if (ex.listings.isNotEmpty()) discovery.record(s.sourceId, s.marketplaceId, ex.listings, now)
+
+        val snap = base.copy(extractedCount = ex.listings.size, extractionMethod = ex.method.name)
         val prev = dao.lastSnapshot(s.sourceId)?.let { runCatching { json.decodeFromString<PageSnapshot>(it.json) }.getOrNull() }
         save(s, now, ChangeDetector.compare(prev, snap), snap)
     }
@@ -70,7 +94,16 @@ class SourceMonitorWorker @AssistedInject constructor(
             dao.insertEvents(findings.map { ChangeEventEntity(sourceId = s.sourceId, detectedAt = now, type = it.type.name, severity = it.severity.name, message = it.message) })
         val penalty = findings.sumOf { when (it.severity) { Severity.CRITICAL -> 60; Severity.MAJOR -> 30; Severity.MINOR -> 8; else -> 0 }.toInt() }
         dao.upsertSource(s.copy(lastCheckedAt = now, healthScore = (100 - penalty).coerceIn(0, 100)))
+        s.marketplaceId?.let { markets.setStatus(it, marketStatus(findings, snap)) }
         findings.filter { it.severity >= Severity.MAJOR }.maxByOrNull { it.severity }?.let { notify(s, it) }
+    }
+
+    private fun marketStatus(f: List<ChangeFinding>, snap: PageSnapshot?) = when {
+        f.any { it.type == ChangeType.ROBOTS_DISALLOWED } -> "DISALLOWED_BY_ROBOTS"
+        f.any { it.type == ChangeType.BLOCKED } -> "BLOCKED"
+        f.any { it.type == ChangeType.HTTP_ERROR } -> "ERROR"
+        (snap?.extractedCount ?: 0) > 0 -> "ACTIVE"
+        else -> "REACHABLE"
     }
 
     private fun get(url: String): Pair<Int, String> {
@@ -108,11 +141,16 @@ class SourceMonitorWorker @AssistedInject constructor(
     }
 
     companion object {
+        private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        /** أول تشغيل بعد 12 ساعة؛ الفحص الأول يتم عبر runNow من DzApp بعد استيراد المواقع. */
         fun schedule(ctx: Context) = WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(
             "source_monitor", ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<SourceMonitorWorker>(12, TimeUnit.HOURS)
-                .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED)).build())
+                .setInitialDelay(12, TimeUnit.HOURS).setConstraints(online).build())
+
         fun runNow(ctx: Context, sourceId: String? = null) = WorkManager.getInstance(ctx).enqueue(
-            OneTimeWorkRequestBuilder<SourceMonitorWorker>().setInputData(workDataOf("sourceId" to sourceId)).build())
+            OneTimeWorkRequestBuilder<SourceMonitorWorker>().setConstraints(online)
+                .setInputData(workDataOf("sourceId" to sourceId)).build())
     }
 }

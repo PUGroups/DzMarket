@@ -27,5 +27,6 @@ object DatabaseModule {
     @Provides fun digitalVendorDao(db: DzDatabase) = db.digitalVendorDao()
     @Provides fun marketplaceDao(db: DzDatabase) = db.marketplaceDao()
     @Provides fun listingDao(db: DzDatabase) = db.listingDao()
+    @Provides fun discoveryDao(db: DzDatabase) = db.discoveryDao()
     @Provides fun sourceMonitorDao(db: DzDatabase) = db.sourceMonitorDao()
 }

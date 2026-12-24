@@ -1,0 +1,172 @@
+package com.dz.market.feature.discovery
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.dz.market.R
+import com.dz.market.core.database.entity.DiscoveredListingEntity
+import com.dz.market.core.database.entity.MarketplaceEntity
+import com.dz.market.core.designsystem.DropdownField
+import com.dz.market.domain.util.MoneyFormat
+import com.dz.market.feature.sourcemonitor.ui.SourceDialog
+import java.util.Locale
+
+@Composable
+fun DiscoveryScreen(vm: DiscoveryViewModel = hiltViewModel()) {
+    var tab by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = tab) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.disc_tab_listings)) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.disc_tab_sources)) })
+        }
+        if (tab == 0) ListingsTab(vm) else SourcesTab(vm)
+    }
+}
+
+@Composable
+private fun ListingsTab(vm: DiscoveryViewModel) {
+    val listings by vm.listings.collectAsStateWithLifecycle()
+    val markets by vm.marketplaces.collectAsStateWithLifecycle()
+    val query by vm.query.collectAsStateWithLifecycle()
+    val filter by vm.sourceFilter.collectAsStateWithLifecycle()
+    val names = remember(markets) { markets.associate { it.id to it.name } }
+    val uri = LocalUriHandler.current
+    val allLabel = stringResource(R.string.disc_all_sources)
+
+    Column(Modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = query, onValueChange = vm::setQuery, singleLine = true,
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            placeholder = { Text(stringResource(R.string.disc_search)) },
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)
+        )
+        DropdownField(
+            label = stringResource(R.string.disc_site_label),
+            valueText = markets.firstOrNull { it.id == filter }?.name ?: allLabel,
+            options = listOf<MarketplaceEntity?>(null) + markets,
+            optionLabel = { it?.name ?: allLabel },
+            onSelect = { vm.setSource(it?.id) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+        if (listings.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) {
+                Text(stringResource(R.string.disc_empty), textAlign = TextAlign.Center)
+            }
+        } else {
+            LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listings, key = { it.id }) { l ->
+                    ListingCard(
+                        l, names[l.marketplaceId],
+                        onOpen = { runCatching { uri.openUri(l.url) } },
+                        onAdd = { vm.addToProducts(l) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListingCard(l: DiscoveredListingEntity, siteName: String?, onOpen: () -> Unit, onAdd: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!l.imageUrl.isNullOrBlank())
+                    AsyncImage(model = l.imageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                else Icon(Icons.Default.Image, null)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(l.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    l.priceMinor?.let { MoneyFormat.format(it, l.currency) } ?: stringResource(R.string.disc_price_unknown),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                l.changePercent?.let {
+                    Text(
+                        stringResource(R.string.disc_change, String.format(Locale.US, "%+.1f", it)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (it < 0) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error
+                    )
+                }
+                siteName?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                Row {
+                    TextButton(onClick = onOpen) { Text(stringResource(R.string.disc_open)) }
+                    TextButton(onClick = onAdd, enabled = l.productId == null) {
+                        Text(stringResource(if (l.productId == null) R.string.disc_add_to_products else R.string.disc_added))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourcesTab(vm: DiscoveryViewModel) {
+    val markets by vm.marketplaces.collectAsStateWithLifecycle()
+    var dialogFor by remember { mutableStateOf<MarketplaceEntity?>(null) }
+
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(markets, key = { it.id }) { m ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(m.name, style = MaterialTheme.typography.titleMedium)
+                    Text(m.baseUrl, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(policyRes(m.policy)), style = MaterialTheme.typography.bodySmall)
+                    if (m.policy == "AUTO_PROBE") {
+                        Text(stringResource(statusRes(m.status)), style = MaterialTheme.typography.bodyMedium, color = statusColor(m.status))
+                        Row {
+                            TextButton(onClick = { vm.check(m) }) { Text(stringResource(R.string.disc_check_now)) }
+                            TextButton(onClick = { dialogFor = m }) { Text(stringResource(R.string.disc_add_page)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    dialogFor?.let { m -> SourceDialog(fixedName = m.name, onDismiss = { dialogFor = null }) { vm.addPage(m, it); dialogFor = null } }
+}
+
+private fun policyRes(p: String) = when (p) {
+    "AUTO_PROBE" -> R.string.policy_auto
+    "API_KEY_REQUIRED" -> R.string.policy_api
+    else -> R.string.policy_manual
+}
+
+private fun statusRes(s: String) = when (s) {
+    "ACTIVE" -> R.string.status_active
+    "REACHABLE" -> R.string.status_reachable
+    "BLOCKED" -> R.string.status_blocked
+    "DISALLOWED_BY_ROBOTS" -> R.string.status_robots
+    "ERROR" -> R.string.status_error
+    else -> R.string.status_unverified
+}
+
+private fun statusColor(s: String) = when (s) {
+    "ACTIVE" -> Color(0xFF2E7D32)
+    "REACHABLE" -> Color(0xFFF9A825)
+    "BLOCKED", "DISALLOWED_BY_ROBOTS", "ERROR" -> Color(0xFFC62828)
+    else -> Color.Gray
+}

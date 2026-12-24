@@ -7,7 +7,8 @@ enum class Severity { INFO, MINOR, MAJOR, CRITICAL }
 enum class ChangeType {
     BLOCKED, HTTP_ERROR, ROBOTS_DISALLOWED, ROBOTS_CHANGED, REDIRECTED,
     SELECTOR_BROKEN, SELECTOR_DEGRADED, LAYOUT_CHANGED, CLASSES_CHANGED,
-    SCRIPTS_CHANGED, GENERATOR_CHANGED, DATA_SCHEMA_CHANGED, CONTENT_SHRUNK
+    SCRIPTS_CHANGED, GENERATOR_CHANGED, DATA_SCHEMA_CHANGED, CONTENT_SHRUNK,
+    EXTRACTION_BROKEN, EXTRACTION_METHOD_CHANGED
 }
 
 /** قاعدة استخراج (CSS selector) نتوقع أن تعطي نتائج صحيحة دائماً. */
@@ -38,7 +39,9 @@ data class PageSnapshot(
     val generator: String?,
     val blockSignal: String?,
     val robotsHash: String?,
-    val selectorResults: Map<String, SelectorResult>
+    val selectorResults: Map<String, SelectorResult>,
+    val extractedCount: Int = 0,
+    val extractionMethod: String? = null
 )
 
 data class ChangeFinding(val type: ChangeType, val severity: Severity, val message: String)

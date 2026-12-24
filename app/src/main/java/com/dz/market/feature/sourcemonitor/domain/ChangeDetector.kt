@@ -44,6 +44,17 @@ object ChangeDetector {
             }
         }
 
+        // 2.5) طريقة استخراج المنتجات نفسها (هذا ما يكشف أن الموقع غيّر طريقة عرض/سحب البيانات)
+        if (old.extractedCount > 0 && new.extractedCount == 0)
+            out += ChangeFinding(ChangeType.EXTRACTION_BROKEN, Severity.CRITICAL,
+                "لم يعد التطبيق يستخرج أي منتج من الصفحة (كان ${old.extractedCount}). غالباً تغيّرت طريقة عرض البيانات.")
+        else if (old.extractedCount >= 5 && new.extractedCount < old.extractedCount * 0.5)
+            out += ChangeFinding(ChangeType.EXTRACTION_BROKEN, Severity.MAJOR,
+                "تراجع عدد المنتجات المستخرجة من ${old.extractedCount} إلى ${new.extractedCount}.")
+        val om = old.extractionMethod; val nm = new.extractionMethod
+        if (om != null && nm != null && om != "NONE" && nm != "NONE" && om != nm)
+            out += ChangeFinding(ChangeType.EXTRACTION_METHOD_CHANGED, Severity.MINOR, "تغيّرت طريقة الاستخراج من $om إلى $nm.")
+
         // 3) بنية الصفحة
         val pathSim = jaccard(old.pathSet, new.pathSet)
         if (pathSim < 0.7) out += ChangeFinding(ChangeType.LAYOUT_CHANGED, Severity.MAJOR, "تغيّر كبير في هيكل الصفحة (تشابه ${(pathSim * 100).toInt()}%).")

@@ -19,6 +19,7 @@ import com.dz.market.core.designsystem.ComingNextScreen
 import com.dz.market.domain.model.ProductKind
 import com.dz.market.feature.dashboard.DashboardScreen
 import com.dz.market.feature.digitalproducts.DigitalProductsScreen
+import com.dz.market.feature.discovery.DiscoveryScreen
 import com.dz.market.feature.physicalproducts.PhysicalProductsScreen
 import com.dz.market.feature.pricehistory.PriceHistoryScreen
 import com.dz.market.feature.products.ProductEditScreen
@@ -120,6 +121,7 @@ private fun DzNavHost(
                     Dest.Physical -> PhysicalProductsScreen(openEdit)
                     Dest.Digital -> DigitalProductsScreen(openEdit)
                     Dest.PriceHistory -> PriceHistoryScreen()
+                    Dest.Discovery -> DiscoveryScreen()
                     Dest.SourceMonitor -> SourceMonitorScreen()
                     else -> ComingNextScreen(d)
                 }

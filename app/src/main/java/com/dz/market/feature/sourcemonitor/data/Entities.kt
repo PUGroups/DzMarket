@@ -15,7 +15,8 @@ data class MonitoredSourceEntity(
     val healthScore: Int = 100,
     /** true = تحميل الصفحة عبر المتصفح الخفي (WebView) لتنفيذ JavaScript */
     val renderJs: Boolean = false,
-    val waitSelector: String? = null
+    val waitSelector: String? = null,
+    val marketplaceId: String? = null
 )
 
 @Entity(tableName = "selector_rules", indices = [Index("sourceId")])
@@ -46,6 +47,8 @@ interface SourceMonitorDao {
     @Upsert suspend fun upsertSource(s: MonitoredSourceEntity)
     @Query("SELECT * FROM selector_rules WHERE sourceId = :id") suspend fun rules(id: String): List<SelectorRuleEntity>
     @Insert suspend fun insertRule(r: SelectorRuleEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertSourceIfAbsent(s: MonitoredSourceEntity)
+    @Query("SELECT * FROM monitored_sources WHERE marketplaceId = :marketplaceId") suspend fun sourcesOf(marketplaceId: String): List<MonitoredSourceEntity>
     @Query("SELECT * FROM source_snapshots WHERE sourceId = :id ORDER BY takenAt DESC LIMIT 1") suspend fun lastSnapshot(id: String): SnapshotEntity?
     @Insert suspend fun insertSnapshot(s: SnapshotEntity)
     @Query("DELETE FROM source_snapshots WHERE sourceId = :id AND takenAt < (SELECT MIN(takenAt) FROM (SELECT takenAt FROM source_snapshots WHERE sourceId = :id ORDER BY takenAt DESC LIMIT 30))")

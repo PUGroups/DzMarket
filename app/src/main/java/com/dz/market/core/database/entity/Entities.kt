@@ -94,8 +94,10 @@ data class MarketplaceEntity(
     val name: String,
     val baseUrl: String,
     val kind: ProductKind? = null,
-    /** ACTIVE / DEGRADED / BLOCKED / DISALLOWED_BY_ROBOTS / MANUAL_ONLY */
-    val status: String = "MANUAL_ONLY"
+    /** AUTO_PROBE / API_KEY_REQUIRED / MANUAL_ONLY */
+    val policy: String = "MANUAL_ONLY",
+    /** UNVERIFIED / ACTIVE / REACHABLE / BLOCKED / DISALLOWED_BY_ROBOTS / ERROR (نتيجة آخر فحص حقيقي) */
+    val status: String = "UNVERIFIED"
 )
 
 @Entity(
@@ -142,4 +144,43 @@ data class LicenseEntity(
     val commercialUse: Permission = Permission.UNKNOWN,
     val resale: Permission = Permission.UNKNOWN,
     val notes: String? = null
+)
+
+/** منتج مكتشف من موقع: ليس ضمن منتجات المستخدم حتى يضيفه. المفتاح الطبيعي: dedupKey. */
+@Entity(
+    tableName = "discovered_listings",
+    indices = [Index(value = ["dedupKey"], unique = true), Index("sourceId"), Index("lastSeenAt")]
+)
+data class DiscoveredListingEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dedupKey: String,
+    val sourceId: String,
+    val marketplaceId: String? = null,
+    val title: String,
+    val url: String,
+    val priceMinor: Long? = null,
+    val currency: String = "DZD",
+    val imageUrl: String? = null,
+    val brand: String? = null,
+    val seller: String? = null,
+    val availability: Availability = Availability.UNKNOWN,
+    val firstSeenAt: Long,
+    val lastSeenAt: Long,
+    val previousPriceMinor: Long? = null,
+    val changePercent: Double? = null,
+    val productId: String? = null
+)
+
+/** أسعار المنتجات المكتشفة: إضافة فقط. */
+@Entity(
+    tableName = "discovered_prices",
+    foreignKeys = [ForeignKey(DiscoveredListingEntity::class, ["id"], ["listingId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("listingId", "observedAt")]
+)
+data class DiscoveredPriceEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val listingId: Long,
+    val priceMinor: Long,
+    val currency: String,
+    val observedAt: Long
 )

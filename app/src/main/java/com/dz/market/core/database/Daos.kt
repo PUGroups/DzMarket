@@ -80,10 +80,25 @@ interface DigitalVendorDao {
 interface MarketplaceDao {
     @Query("SELECT * FROM marketplaces ORDER BY name COLLATE NOCASE") fun observeAll(): Flow<List<MarketplaceEntity>>
     @Upsert suspend fun upsert(m: MarketplaceEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertIgnore(m: MarketplaceEntity): Long
+    @Query("UPDATE marketplaces SET status = :status WHERE id = :id") suspend fun setStatus(id: String, status: String)
 }
 
 @Dao
 interface ListingDao {
     @Query("SELECT * FROM listings WHERE productId = :productId ORDER BY observedAt DESC") fun observeForProduct(productId: String): Flow<List<ListingEntity>>
     @Insert suspend fun insert(l: ListingEntity): Long
+}
+
+@Dao
+interface DiscoveryDao {
+    @Query("SELECT * FROM discovered_listings WHERE dedupKey = :dedupKey LIMIT 1")
+    suspend fun findByKey(dedupKey: String): DiscoveredListingEntity?
+    @Insert suspend fun insert(l: DiscoveredListingEntity): Long
+    @Update suspend fun update(l: DiscoveredListingEntity)
+    @Insert suspend fun insertPrice(p: DiscoveredPriceEntity)
+    @Query("SELECT * FROM discovered_listings ORDER BY lastSeenAt DESC, id DESC LIMIT 500")
+    fun observeRecent(): Flow<List<DiscoveredListingEntity>>
+    @Query("UPDATE discovered_listings SET productId = :productId WHERE id = :id")
+    suspend fun linkProduct(id: Long, productId: String)
 }
