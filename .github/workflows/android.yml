@@ -26,6 +26,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
       - run: gradle testDebugUnitTest --stacktrace
+      - name: Check that the exported Room schema is committed
+        run: |
+          git add -N app/schemas
+          git diff --exit-code -- app/schemas || echo "::warning::Room schema changed: commit app/schemas (and add a Migration)"
       - name: Lint (temporarily non-blocking)
         continue-on-error: true
         run: gradle lintDebug --stacktrace

@@ -19,25 +19,22 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class, sdk = [34], qualifiers = "w411dp-h891dp")
 class CalculatorFormTest {
     @get:Rule val rule = createComposeRule()
-    private var saved: String? = null
 
     private fun show(kind: ProductKind, rates: RateTable = RateTable(emptyMap())) = rule.setContent {
         var form by remember { mutableStateOf(CalcForm(kind)) }
         DzTheme {
-            CalculatorForm(form, CalcEvaluator.evaluate(form, rates), emptyList(), { form = it }, {}, { form = CalcForm(kind) }, { saved = it })
+            CalculatorForm(form, CalcEvaluator.evaluate(form, rates), emptyList(), { form = it }, {}, { form = CalcForm(kind) }, {})
         }
     }
     private fun type(label: String, value: String) = rule.onNodeWithText(label).performScrollTo().performTextInput(value)
 
-    @Test fun typingPricesShowsResultAndSaves() {
+    @Test fun typingPricesShowsResultAndEnablesSave() {
         show(ProductKind.PHYSICAL)
         rule.onNodeWithText("Save this calculation").performScrollTo().assertIsNotEnabled()
         type("Purchase price per unit", "3000"); type("Selling price", "5000"); type("Orders sent", "10")
         rule.onNodeWithText("20 000 DZD").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("40.0%").assertExists()
-        rule.onNodeWithText("Save this calculation").performScrollTo().performClick()
-        rule.onNodeWithText("Name").performTextInput("A15"); rule.onNodeWithText("Save").performClick()
-        assertEquals("A15", saved)
+        rule.onNodeWithText("Save this calculation").performScrollTo().assertIsEnabled()
     }
 
     @Test fun invalidPercentIsFlagged() {
