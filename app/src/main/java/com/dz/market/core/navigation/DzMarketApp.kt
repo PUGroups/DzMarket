@@ -1,6 +1,7 @@
 package com.dz.market.core.navigation
 
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -9,7 +10,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -122,6 +125,10 @@ private fun Bar(titleRes: Int, isEdit: Boolean, onBack: () -> Unit, onMenu: (() 
 private fun DrawerItems(current: Dest?, onClick: (Dest) -> Unit) {
     // 16 وجهة لا تتسع لشاشة هاتف: القائمة تُمرَّر
     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        Row(Modifier.padding(horizontal = 28.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(painterResource(R.drawable.ic_logo), null, Modifier.size(48.dp))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+        }
         Dest.entries.forEach { d ->
             NavigationDrawerItem(
                 label = { Text(stringResource(d.title)) },

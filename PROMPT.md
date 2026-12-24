@@ -52,6 +52,9 @@ A real Android Studio project already exists (single Gradle module `app`, packag
 
 Rules for continuing:
 
+- Always push finished work to the `main` branch (user rule).
+- Always verify that every source gives real information before relying on it (user rule).
+- Logo: price tag with rising bars, sources in docs/logo.svg and app/src/main/res/drawable/ic_l*.xml.
 - Read the existing code before changing it. Extend it; do not rewrite working parts.
 - Keep package structure, naming and the version catalog (`gradle/libs.versions.toml`).
 - Every database change needs a Room Migration and an exported schema. Never use `fallbackToDestructiveMigration`.
