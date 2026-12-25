@@ -74,6 +74,16 @@ class DataQualityTest {
         assertEquals(listOf(270_000L, 49_500L, 440_000L), l.map { it.priceMinor }); assertEquals("https://o.dz/p/1", l[0].url)
     }
 
+    @Test fun brandsMenusFiltersAndCartsAreNotProducts() {
+        fun c(b: String, id: Int) = """<li><a href="/marque/$b">$b</a><a href="/produit/p$id">Produit $id</a><span class="price">$id 500 DA</span></li>"""
+        val shop = """<div><h2>Promotions</h2><a href="/categorie/promo">Gros électroménager</a><b>3 700 DA</b></div><div><p>Activez des filtres :</p><i>Max 58 800 DA</i></div>"""
+        val l = ListingExtractor.extract(shop + "<ul>" + c("BIODERMA", 1) + c("EUCERIN", 2) + c("AVENE", 3) + c("VICHY", 4) + "</ul>", "https://o.dz/categorie/x").listings
+        assertEquals((1..4).map { "Produit $it" }, l.map { it.title }); assertEquals("https://o.dz/produit/p1", l[0].url)
+        // بلا روابط: السلة تُميَّز بشكل المبلغ
+        val cart = """<h1>Processeur</h1><div class="cart"><p>Votre Panier</p><b>1 200 DA</b></div>""" + (1..4).joinToString("") { """<div class="item"><h4>CPU modele $it</h4><p class="price">$it 900 DA</p></div>""" }
+        assertEquals((1..4).map { "CPU modele $it" }, ListingExtractor.extract(cart, "https://h.dz/categorie.php?id=4").listings.map { it.title })
+    }
+
     @Test fun singlePriceOrPlainPageIsNotAList() {
         assertEquals(ExtractionMethod.NONE, ListingExtractor.extract("<main><h1>X</h1><p>500 DA</p></main>", "https://x.dz").method)
         assertEquals(ExtractionMethod.NONE, ListingExtractor.extract("webserver is functioning normally", "https://x.com").method) // batolis.com

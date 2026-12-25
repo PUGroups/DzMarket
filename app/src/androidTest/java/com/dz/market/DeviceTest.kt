@@ -77,7 +77,7 @@ class DeviceTest {
             dump("SOURCE", "SELECT sourceId, healthScore, lastCheckedAt IS NOT NULL FROM monitored_sources WHERE enabled=1")
             dump("OBS", "SELECT sourceId, total, trusted, sampled, confirmed, verdict, heading, distribution FROM source_observations")
             dump("EVENT", "SELECT sourceId, type, severity, message FROM source_change_events")
-            dump("LISTING", "SELECT sourceId, priceMinor, currency, quality, title, url FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings) WHERE n<=4")
+            dump("LISTING", "SELECT sourceId, priceMinor, currency, quality, title, url FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings) WHERE n<=3 OR length(title)<14")
             dump("SNAP", "SELECT sourceId, length(json), substr(json,1,220) FROM source_snapshots")
         }
         assertTrue("no source was checked", db { it.rows("SELECT 1 FROM monitored_sources WHERE lastCheckedAt IS NOT NULL").isNotEmpty() })

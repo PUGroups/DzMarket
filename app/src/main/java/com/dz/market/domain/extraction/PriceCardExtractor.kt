@@ -35,22 +35,47 @@ object PriceCardExtractor {
             card
         }
         val candidates = groups.keys.zip(cards).map { (g, c) -> titleCandidates(c, g) }
-        // نص يتكرر في بطاقات كثيرة ("Add to collection"، "En stock") زر أو شارة وليس اسم منتج
-        val repeated = candidates.flatMap { it.toSet() }.groupingBy { it }.eachCount().filterValues { it >= 3 && it * 10 > cards.size * 3 }.keys
+        // نص يتكرر في بطاقات كثيرة ("Add to collection"، "En stock") زر أو شارة، وعنوان الصفحة اسم قسم: ليسا اسم منتج
+        val repeated = candidates.flatMap { it.toSet() }.groupingBy { it }.eachCount().filterValues { it >= 3 && it * 10 > cards.size * 3 }.keys +
+            body.select("h1").map { it.text().trim() }
+
+        // روابط المنتجات: القسم الأول من المسار (/product/، /produit/) الذي يحمل رابطاً مختلفاً في أغلب البطاقات
+        val named = cards.map { c ->
+            (listOfNotNull(c.takeIf { it.`is`("a[href]") }) + c.select("a[href]"))
+                .map { it.absUrl("href").substringBefore('#') to it.text().trim() }.filter { (u, t) -> u.isNotEmpty() && looksLikeTitle(t) && t !in repeated }
+        }
+        val section = named.flatMap { l -> l.mapNotNull { sectionOf(it.first) }.toSet() }.groupingBy { it }.eachCount().filterValues { it >= 3 && it * 10 >= cards.size * 5 }.keys
+            .map { sec -> sec to named.flatMap { l -> l.map { it.first }.filter { sectionOf(it) == sec } }.toSet().size }
+            .filter { it.second >= 3 }.maxWithOrNull(compareBy({ !otherSection.containsMatchIn(it.first) }, { it.second }))?.first
+        // سلة المشتريات ومرشّح الأسعار يكتبان المبلغ بعنصر مختلف عن بطاقات المنتجات
+        val marks = groups.values.map { signature(it.first()) }
+        val mark = marks.groupingBy { it }.eachCount().filterValues { it >= 3 && it * 10 >= marks.size * 6 }.maxByOrNull { it.value }?.key
 
         return groups.entries.mapIndexedNotNull { i, (_, prices) ->
             val card = cards[i]
-            val title = candidates[i].firstOrNull { it !in repeated } ?: return@mapIndexedNotNull null
+            val link = section?.let { sec -> named[i].firstOrNull { sectionOf(it.first) == sec } ?: return@mapIndexedNotNull null }
+            if (section == null && mark != null && marks[i] != mark) return@mapIndexedNotNull null
+            val title = link?.second ?: candidates[i].firstOrNull { it !in repeated } ?: return@mapIndexedNotNull null
             val all = prices.map { PriceText.findPriced(it.text()).first() }
             val priced = all.filter { it.currency == all[0].currency }.minBy { it.minor }
             ExtractedListing(
-                title = title.take(300), url = urlOf(card, title) ?: doc.location(),
+                title = title.take(300), url = link?.first ?: urlOf(card, title) ?: doc.location(),
                 priceMinor = priced.minor, currency = priced.currency,
                 imageUrl = card.selectFirst("img")?.let { it.absUrl("src").ifBlank { it.absUrl("data-src") } }?.ifBlank { null },
                 brand = null, seller = null, availability = Availability.UNKNOWN
             )
         }.distinctBy { it.url + "|" + it.title }
     }
+
+    private val otherSection = Regex("brand|marque|categor|collection|/tag|vendor|author", RegexOption.IGNORE_CASE)
+
+    /** "https://x.dz/produit/abc" → "x.dz/produit"؛ صفحة من مستوى واحد لا قسم لها. */
+    private fun sectionOf(url: String): String? {
+        val parts = url.substringAfter("://").substringBefore('?').trimEnd('/').split('/')
+        return if (parts.size >= 3) parts[0] + "/" + parts[1] else null
+    }
+
+    private fun signature(e: Element) = listOf(e, e.parent()).joinToString(">") { x -> x?.let { it.tagName() + it.classNames().filterNot { c -> c.any(Char::isDigit) }.sorted() }.orEmpty() }
 
     /** أكبر حاوية حول السعر لا تضم إلا أسعاراً وكلمات قليلة مثل "En stock". */
     private fun priceBox(price: Element, body: Element): Element {

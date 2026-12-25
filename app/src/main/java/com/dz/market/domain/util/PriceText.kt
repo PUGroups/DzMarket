@@ -17,10 +17,14 @@ object PriceText {
 
     data class Priced(val minor: Long, val currency: String, val start: Int, val length: Int)
 
+    /** "-1 100 DA" شارة تخفيض وليست سعراً؛ أما "990-1200 DA" و"اسم - 900 DA" فأسعار. */
+    private fun isDiscount(t: String, start: Int): Boolean =
+        start > 0 && t[start - 1] in "-−" && (start == 1 || !t[start - 2].isLetterOrDigit())
+
     /** كل المبالغ المكتوبة مع عملتها في النص. */
     fun findPriced(text: String): List<Priced> {
         val t = Digits.normalize(text)
-        return withCurrency.findAll(t).mapNotNull { m ->
+        return withCurrency.findAll(t).filterNot { isDiscount(t, it.range.first) }.mapNotNull { m ->
             val g = m.groupValues
             MoneyParser.toMinor(g[1].ifEmpty { g[4] })?.let { Priced(it, currencyOrDefault(g[2].ifEmpty { g[3] }), m.range.first, m.value.length) }
         }.toList()

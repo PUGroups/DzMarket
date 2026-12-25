@@ -22,6 +22,10 @@ class ReferencePriceTest {
         val r = ReferencePrices.compute("galaxy buds", listOf(s("Galaxy Buds", 9_000), s("Galaxy Buds", 50, cur = "EUR")), now)!!
         assertEquals("DZD", r.currency); assertEquals(1, r.offers); assertNull(ReferencePrices.compute("ps5", emptyList(), now))
     }
+    @Test fun discountBadgeIsNotAPrice() {
+        assertEquals(listOf(5_400_000L, 5_510_000L), PriceText.findPriced("-1 100 DA 54 000 DA 55 100 DA").map { it.minor })
+        assertEquals(listOf(90_000L), PriceText.findPriced("Creme - 900 DA").map { it.minor })
+    }
     @Test fun currencyWrittenBeforeTheAmount() {
         assertEquals(listOf(490_000L), PriceText.findPriced("د.ج 4.900,00").map { it.minor }); assertEquals(listOf(520_000L), PriceText.findPriced("Prix DA 5.200,00").map { it.minor })
         assertEquals(listOf(98_000L, 190_000L), PriceText.findPriced("980 DA 1 900 DA").map { it.minor }); assertEquals(listOf(60_000L), PriceText.findPriced("600 DA 128 Go").map { it.minor })

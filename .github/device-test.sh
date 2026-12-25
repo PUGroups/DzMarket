@@ -2,6 +2,8 @@
 # يثبّت التطبيق على المحاكي، يشغّل DeviceTest، ويطبع النتائج والصور المصغّرة في السجل.
 mkdir -p out
 adb logcat -G 8M; adb logcat -c
+# نوافذ «System UI لا يستجيب» من المحاكي البطيء تغطي الصور
+adb shell settings put global hide_error_dialogs 1
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w com.dz.market.test/androidx.test.runner.AndroidJUnitRunner | tee out/result.txt
