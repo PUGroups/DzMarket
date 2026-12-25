@@ -70,14 +70,14 @@ class DeviceTest {
 
     /** المواقع المفعّلة تُفحص عند أول تشغيل. نسجّل ما استُخرج فعلاً ولا نفشل إن كان موقع خارجي معطلاً. */
     @Test fun t3_liveSources() {
-        val end = System.currentTimeMillis() + 5 * 60_000
+        val end = System.currentTimeMillis() + 9 * 60_000
         while (System.currentTimeMillis() < end && runCatching { db { it.rows("SELECT 1 FROM monitored_sources WHERE enabled=1 AND lastCheckedAt IS NULL").isEmpty() && it.rows("SELECT 1 FROM monitored_sources").isNotEmpty() } }.getOrDefault(false).not()) Thread.sleep(3_000)
         db { d ->
             fun dump(tag: String, sql: String) = d.rows(sql).forEach { Log.i("DZTEST", "$tag | " + it.joinToString(" | ")) }
             dump("SOURCE", "SELECT sourceId, healthScore, lastCheckedAt IS NOT NULL FROM monitored_sources WHERE enabled=1")
             dump("OBS", "SELECT sourceId, total, trusted, sampled, confirmed, verdict, heading, distribution FROM source_observations")
             dump("EVENT", "SELECT sourceId, type, severity, message FROM source_change_events")
-            dump("LISTING", "SELECT sourceId, priceMinor, currency, quality, title, url FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings) WHERE n<=12")
+            dump("LISTING", "SELECT sourceId, priceMinor, currency, quality, title, url FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings) WHERE n<=4")
             dump("SNAP", "SELECT sourceId, length(json), substr(json,1,220) FROM source_snapshots")
         }
         assertTrue("no source was checked", db { it.rows("SELECT 1 FROM monitored_sources WHERE lastCheckedAt IS NOT NULL").isNotEmpty() })
@@ -109,7 +109,9 @@ class DeviceTest {
                 shot(base + i + 2, d.route); unlabeled(d.route)
                 if (d == Dest.Calculator) { rule.onNodeWithText(ar.getString(R.string.calc_save)).performScrollTo(); shot(base + 20, "calculator_result") }
                 if (d == Dest.Suppliers) { rule.onAllNodesWithText(ar.getString(R.string.sup_compare)).onFirst().performClick(); shot(base + 21, "offers") }
-                if (d == Dest.Discovery) { rule.onNodeWithText(ar.getString(R.string.disc_tab_sources)).performClick(); shot(base + 22, "sites") }
+                if (d == Dest.Discovery) {
+                    rule.onNode(hasSetTextAction()).performTextReplacement("Smartphone Infinix"); rule.waitForIdle(); Thread.sleep(1_500); shot(base + 24, "reference"); rule.onNode(hasSetTextAction()).performTextReplacement("")
+                    rule.onNodeWithText(ar.getString(R.string.disc_tab_sources)).performClick(); shot(base + 22, "sites") }
                 if (d == Dest.SourceMonitor && db { it.rows("SELECT 1 FROM source_change_events").isNotEmpty() }) { rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText(ar.getString(R.string.sm_ack))); shot(base + 23, "log") }
             }
         }

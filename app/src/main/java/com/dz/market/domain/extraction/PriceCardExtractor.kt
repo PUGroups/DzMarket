@@ -21,6 +21,8 @@ object PriceCardExtractor {
     fun extract(doc: Document): List<ExtractedListing> {
         val body = doc.clone().also { it.setBaseUri(doc.baseUri()) }.body()
         body.select("script,style,noscript,template,nav,footer,del,s,strike,[role=deletion]").remove()
+        // نص لقارئ الشاشة يكرر السعر القديم والجديد ("Le prix initial était : …") في متاجر WooCommerce
+        body.select(".screen-reader-text,.visually-hidden,.sr-only").filter { PriceText.findPriced(it.text()).isNotEmpty() }.forEach { it.remove() }
         // السعر القديم المشطوب بـ CSS يجاور الجديد في صندوق صغير: نعدّهما منتجاً واحداً
         val groups = priceElements(body).groupByTo(LinkedHashMap()) { priceBox(it, body) }
         if (groups.size < 2) return emptyList()

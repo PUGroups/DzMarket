@@ -67,6 +67,13 @@ class DataQualityTest {
         assertEquals(listOf("Gaine thermique 530 pcs" to 98_000L, "Potentiomètre 15mm" to 5_500L, "SUNSHINE SS-109 Cutter" to 58_000L), l.map { it.title to it.priceMinor })
     }
 
+    @Test fun wooCommerceSalePrice() { // نص مخفي لقارئ الشاشة يكرر السعرين
+        fun c(id: Int, old: String, now: String) = """<li class="product"><a href="/p/$id"><h2>Creme $id</h2></a><span class="price"><del aria-hidden="true"><span><bdi>DA $old</bdi></span></del>
+            <span class="screen-reader-text">Le prix initial était : DA $old.</span><ins><span><bdi>DA $now</bdi></span></ins><span class="screen-reader-text">Le prix actuel est : DA $now.</span></span></li>"""
+        val l = ListingExtractor.extract("<ul>" + c(1, "3.200,00", "2.700,00") + c(2, "990", "495") + c(3, "5.500,00", "4.400,00") + "</ul>", "https://o.dz/").listings
+        assertEquals(listOf(270_000L, 49_500L, 440_000L), l.map { it.priceMinor }); assertEquals("https://o.dz/p/1", l[0].url)
+    }
+
     @Test fun singlePriceOrPlainPageIsNotAList() {
         assertEquals(ExtractionMethod.NONE, ListingExtractor.extract("<main><h1>X</h1><p>500 DA</p></main>", "https://x.dz").method)
         assertEquals(ExtractionMethod.NONE, ListingExtractor.extract("webserver is functioning normally", "https://x.com").method) // batolis.com

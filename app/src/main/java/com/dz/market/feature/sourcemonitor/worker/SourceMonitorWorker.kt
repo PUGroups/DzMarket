@@ -8,6 +8,7 @@ import com.dz.market.core.datastore.AppSettings
 import com.dz.market.core.notifications.MarketAlerts
 import com.dz.market.core.network.WebViewRenderer
 import com.dz.market.data.repository.DiscoveryRepository
+import com.dz.market.data.seed.MarketplaceSeeder
 import com.dz.market.domain.extraction.*
 import com.dz.market.domain.quality.*
 import com.dz.market.feature.sourcemonitor.data.*
@@ -93,7 +94,7 @@ class SourceMonitorWorker @AssistedInject constructor(
         val findings = ChangeDetector.compare(prev, snap)
         // لا تُحفظ أسعار من مصدر فيه تغيير حرج (جديد أو لم يطّلع عليه المستخدم بعد)
         val trusted = findings.none { it.severity == Severity.CRITICAL } && dao.openCriticalCount(s.sourceId) == 0
-        val dataFindings = if (trusted) verifyData(s, ex.listings, body, finalUrl, robots, now) else emptyList()
+        val dataFindings = if (trusted) verifyData(s, if (s.marketplaceId in MarketplaceSeeder.FACTS_ONLY) ex.listings.map { it.copy(imageUrl = null) } else ex.listings, body, finalUrl, robots, now) else emptyList()
         save(s, now, findings + dataFindings, snap)
     }
 

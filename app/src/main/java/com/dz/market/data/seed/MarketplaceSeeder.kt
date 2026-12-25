@@ -32,6 +32,16 @@ class MarketplaceSeeder @Inject constructor(
         Entry("alger_bazar", "Alger Bazar", "https://alger-bazar.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("websoog", "Websoog", "https://websoog.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("homecenter", "HomeCenter", "https://www.homecenter.dz/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("proxima", "Proxima", "https://proxima.market/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("electropro", "Electro Pro DZ", "https://www.electroprodz.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("hardsoft", "Hardsoft", "https://hardsoft.dz/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("ami", "AMI Informatique", "https://ami-dz.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("tiza", "Tiza Informatique", "https://www.tiza-informatique.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("orchidea", "Orchidea", "https://orchidea-dz.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("ho_para", "H&O Parapharmacie", "https://ho-parapharmacie.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("mcs_para", "Parapharmacie MCS", "https://parapharmaciemcs.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("prixalgerie", "PrixAlgerie", "https://prixalgerie.com/", ProductKind.PHYSICAL, "MANUAL_ONLY"),
+        Entry("fresh_skin_aura", "Fresh Skin Aura", "https://freshskinaura.dz/", ProductKind.PHYSICAL, "MANUAL_ONLY"),
 
         Entry("codecanyon", "CodeCanyon", "https://codecanyon.net/", ProductKind.DIGITAL, "API_KEY_REQUIRED"),
         Entry("themeforest", "ThemeForest", "https://themeforest.net/", ProductKind.DIGITAL, "API_KEY_REQUIRED"),
@@ -69,6 +79,16 @@ class MarketplaceSeeder @Inject constructor(
         Review("jumia_dz", "MANUAL_ONLY", SiteReview.CLOSED), Review("batolis", "MANUAL_ONLY", SiteReview.NO_LISTINGS),
         Review("bazaria", "MANUAL_ONLY", SiteReview.NO_LISTINGS), Review("alger_bazar", "MANUAL_ONLY", SiteReview.SUSPICIOUS),
         Review("homecenter", "AUTO_PROBE", SiteReview.UNREACHABLE),
+        // متاجر روجعت بأداة .github/review_sources.py: لا قاعدة ضد الجمع الآلي فيما قُرئ
+        Review("proxima", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("electropro", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("hardsoft", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("ami", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("tiza", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("orchidea", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("ho_para", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("mcs_para", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("prixalgerie", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW), Review("fresh_skin_aura", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW),
         // المواقع الرقمية: الشروط تمنع الاستخراج الآلي في كلها ما عدا itch.io (docs/SITES.md)
         Review("codecanyon", "API_KEY_REQUIRED", SiteReview.API_ONLY), Review("themeforest", "API_KEY_REQUIRED", SiteReview.API_ONLY),
         Review("envato_elements", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("creativefabrica", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
@@ -83,6 +103,27 @@ class MarketplaceSeeder @Inject constructor(
 
     /** صفحات إعلانات فُتحت فعلاً ووُجدت فيها منتجات بأسعار. */
     private val listingPages = listOf(
+        MonitoredSourceEntity(sourceId = "proxima_phones", name = "Proxima · Smartphones", url = "https://proxima.market/product-category/smartphone-et-objets-connectes/smartphones/", marketplaceId = "proxima"),
+        MonitoredSourceEntity(sourceId = "proxima_fridges", name = "Proxima · Réfrigérateurs", url = "https://proxima.market/product-category/gros-electromenager/refrigerateur/", marketplaceId = "proxima"),
+        MonitoredSourceEntity(sourceId = "proxima_washers", name = "Proxima · Machines à laver", url = "https://proxima.market/product-category/gros-electromenager/machine-a-laver/", marketplaceId = "proxima"),
+        MonitoredSourceEntity(sourceId = "proxima_tv", name = "Proxima · TV", url = "https://proxima.market/product-category/tv-image-et-son/tv/", marketplaceId = "proxima"),
+        MonitoredSourceEntity(sourceId = "electropro_best", name = "Electro Pro DZ · Meilleures ventes", url = "https://www.electroprodz.com/collections/meilleuresventes", marketplaceId = "electropro"),
+        MonitoredSourceEntity(sourceId = "electropro_coffee", name = "Electro Pro DZ · Machines à café", url = "https://www.electroprodz.com/collections/machines-a-cafe", marketplaceId = "electropro"),
+        MonitoredSourceEntity(sourceId = "electropro_vacuum", name = "Electro Pro DZ · Aspirateurs", url = "https://www.electroprodz.com/collections/aspirateurs", marketplaceId = "electropro"),
+        MonitoredSourceEntity(sourceId = "hardsoft_laptops", name = "Hardsoft · PC portables", url = "https://hardsoft.dz/categorie.php?id=13", marketplaceId = "hardsoft"),
+        MonitoredSourceEntity(sourceId = "hardsoft_gpu", name = "Hardsoft · Cartes graphiques", url = "https://hardsoft.dz/categorie.php?id=19", marketplaceId = "hardsoft"),
+        MonitoredSourceEntity(sourceId = "hardsoft_cpu", name = "Hardsoft · Processeurs", url = "https://hardsoft.dz/categorie.php?id=4", marketplaceId = "hardsoft"),
+        MonitoredSourceEntity(sourceId = "ami_shop", name = "AMI Informatique · Boutique", url = "https://ami-dz.com/boutique/", marketplaceId = "ami"),
+        MonitoredSourceEntity(sourceId = "ami_gpu", name = "AMI Informatique · Cartes graphiques", url = "https://ami-dz.com/categorie-produit/composants-pc/cartes-graphiques-composants-pc/", marketplaceId = "ami"),
+        MonitoredSourceEntity(sourceId = "ami_cpu", name = "AMI Informatique · Processeurs", url = "https://ami-dz.com/categorie-produit/composants-pc/processeurs-cpu-composants-pc/", marketplaceId = "ami"),
+        MonitoredSourceEntity(sourceId = "tiza_gpu", name = "Tiza Informatique · Cartes graphiques", url = "https://www.tiza-informatique.com/categorie-produit/composants-pc/carte-graphique/", marketplaceId = "tiza"),
+        MonitoredSourceEntity(sourceId = "tiza_cpu", name = "Tiza Informatique · Processeurs", url = "https://www.tiza-informatique.com/categorie-produit/composants-pc/processeurs/", marketplaceId = "tiza"),
+        MonitoredSourceEntity(sourceId = "tiza_laptops", name = "Tiza Informatique · PC portables", url = "https://www.tiza-informatique.com/categorie-produit/ordinateurs-portable/", marketplaceId = "tiza"),
+        MonitoredSourceEntity(sourceId = "orchidea_face", name = "Orchidea · Visage", url = "https://orchidea-dz.com/categorie/visage/", marketplaceId = "orchidea"),
+        MonitoredSourceEntity(sourceId = "orchidea_sun", name = "Orchidea · Solaires", url = "https://orchidea-dz.com/categorie/solaire/", marketplaceId = "orchidea"),
+        MonitoredSourceEntity(sourceId = "ho_para_shop", name = "H&O Parapharmacie · Boutique", url = "https://ho-parapharmacie.com/shop/", marketplaceId = "ho_para"),
+        MonitoredSourceEntity(sourceId = "mcs_para_face", name = "Parapharmacie MCS · Visage", url = "https://parapharmaciemcs.com/collections/soins-visage", marketplaceId = "mcs_para"),
+        MonitoredSourceEntity(sourceId = "mcs_para_cerave", name = "Parapharmacie MCS · CeraVe", url = "https://parapharmaciemcs.com/collections/cerave", marketplaceId = "mcs_para"),
         MonitoredSourceEntity(sourceId = "websoog_offers", name = "Websoog", url = "https://www.websoog.com/websoog-app/?lang=fr#/offers", marketplaceId = "websoog", renderJs = true),
         MonitoredSourceEntity(sourceId = "itch_assets", name = "itch.io", url = "https://itch.io/game-assets", marketplaceId = "itch_io")
     )
@@ -110,8 +151,10 @@ class MarketplaceSeeder @Inject constructor(
         return added
     }
 
-    private companion object {
-        const val REVIEW_DATE = 1_798_070_400_000L // 2026-12-24 UTC
-        const val SECOND_REVIEW = 1_798_156_800_000L // 2026-12-25 UTC
+    companion object {
+        /** شروط بعضها تحمي الصور والنصوص: نأخذ الاسم والسعر والرابط فقط. */
+        val FACTS_ONLY = setOf("proxima", "electropro", "hardsoft", "ami", "tiza", "orchidea", "ho_para", "mcs_para")
+        private const val REVIEW_DATE = 1_798_070_400_000L // 2026-12-24 UTC
+        private const val SECOND_REVIEW = 1_798_156_800_000L // 2026-12-25 UTC
     }
 }

@@ -145,10 +145,10 @@ class MigrationTest {
         val seeder = MarketplaceSeeder(m, d)
         assertTrue(seeder.seed()); assertFalse(seeder.seed())
         val all = m.all().associateBy { it.id }
-        assertEquals(28, all.size)
+        assertEquals(38, all.size)
         assertEquals("MANUAL_ONLY" to SiteReview.TERMS_FORBID, all.getValue("ouedkniss").let { it.policy to it.review })
         val on = d.enabledSources().map { it.sourceId }
-        assertTrue("dlaladz_browse" !in on && "websoog_offers" in on && "homecenter_home" in on && "itch_assets" in on)
+        assertTrue("dlaladz_browse" !in on && "websoog_offers" in on && "proxima_phones" in on && "proxima_home" !in on && "homecenter_home" in on && "itch_assets" in on)
         assertTrue(on.none { it.startsWith("ouedkniss") || it.startsWith("kloufi") || it.startsWith("jumia") || it.startsWith("batolis") || it.startsWith("gumroad") || it.startsWith("appsumo") })
         db.close()
     }
