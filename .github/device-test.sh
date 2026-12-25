@@ -15,6 +15,7 @@ adb shell dumpsys activity exit-info com.dz.market | grep -E "timestamp|reason|d
 if ! grep -q "^OK (" out/result.txt; then
   adb logcat -d > out/full.txt; L=$(grep -nE "Process com.dz.market .* has died" out/full.txt | head -1 | cut -d: -f1)
   [ -n "$L" ] && head -n "$L" out/full.txt | tail -400 | grep -iE "lmkd|lowmem|kill|libc|DEBUG|tombstone|art|WebView|chromium|OutOfMemory|died" | tail -40 | cut -c1-220 | sed 's/^/AROUND /'
+  grep -E "MonitoringInstr|FATAL EXCEPTION|AndroidRuntime" out/full.txt | grep -vE "Lifecycle|Activities that are still|Unstopped" | head -60 | cut -c1-260 | sed 's/^/TRACE /'
   adb shell cat /proc/meminfo | head -3 | sed 's/^/MEM /'
 fi
 adb exec-out run-as com.dz.market tar cf - files/shots > out/shots.tar
