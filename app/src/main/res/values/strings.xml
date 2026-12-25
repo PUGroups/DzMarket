@@ -198,8 +198,8 @@
     <string name="sm_add_source">Add source</string>
     <string name="ph_other_currency">%1$d record(s) in another currency are not shown; this chart uses %2$s only.</string>
     <string name="sm_paused">Collection paused until you acknowledge the critical change in the log below.</string>
-    <string name="rate_official">Official (bank)</string>
-    <string name="rate_parallel">Parallel market</string>
+    <string name="rate_official">Bank (official)</string>
+    <string name="rate_parallel">Square (parallel)</string>
     <string name="calc_purchase">Purchase price per unit</string>
     <string name="calc_selling">Selling price</string>
     <string name="calc_ads">Advertising per order</string>
@@ -272,13 +272,7 @@
     <string name="calc_delete_title">Delete this calculation?</string>
     <string name="calc_saved_rates_note">Saved results keep the exchange rates of that day. Opening one recalculates it with your latest rates.</string>
     <string name="rate_note">Enter the rates yourself: the app never assumes one. Each new rate is added to the history.</string>
-    <string name="rate_currency">Currency</string>
-    <string name="rate_type">Type</string>
-    <string name="rate_value">Price of 1 %1$s in dinars</string>
-    <string name="rate_add">Add rate</string>
-    <string name="rate_added">Rate saved</string>
     <string name="rate_invalid">Enter a rate above 0, for example 150.25</string>
-    <string name="rate_current">Current rates</string>
     <string name="rate_history">History</string>
     <string name="rate_unset">Not set</string>
     <string name="field_currency">Currency</string>
@@ -513,4 +507,9 @@
     <string name="src_try_robots">The site\'s robots.txt forbids this page.</string>
     <string name="src_try_blocked">The site blocked the request (%1$s). The app does not bypass it.</string>
     <string name="src_try_load">Could not load (%1$s).</string>
+    <string name="rates_edit">Edit rates</string>
+    <string name="rates_edit_title">Square and bank rates</string>
+    <string name="rates_edit_note">Price of one euro or dollar in dinars. Leave a rate you do not know empty. Every change is kept in the history.</string>
+    <string name="rates_gap">%1$s: Square is %2$s against the bank</string>
+    <string name="rates_date">Oldest rate entered on %1$s</string>
 </resources>

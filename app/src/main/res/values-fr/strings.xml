@@ -198,8 +198,8 @@
     <string name="sm_add_source">Ajouter une source</string>
     <string name="ph_other_currency">%1$d relevé(s) dans une autre devise non affiché(s) ; ce graphique est en %2$s uniquement.</string>
     <string name="sm_paused">Collecte suspendue tant que vous n\'avez pas pris connaissance du changement critique ci-dessous.</string>
-    <string name="rate_official">Officiel (banque)</string>
-    <string name="rate_parallel">Marché parallèle</string>
+    <string name="rate_official">Banque (officiel)</string>
+    <string name="rate_parallel">Square (parallèle)</string>
     <string name="calc_purchase">Prix d\'achat unitaire</string>
     <string name="calc_selling">Prix de vente</string>
     <string name="calc_ads">Publicité par commande</string>
@@ -272,13 +272,7 @@
     <string name="calc_delete_title">Supprimer ce calcul ?</string>
     <string name="calc_saved_rates_note">Le résultat enregistré garde les taux du jour. À l\'ouverture, il est recalculé avec vos derniers taux.</string>
     <string name="rate_note">Saisissez les taux vous-même : l\'application n\'en suppose aucun. Chaque taux s\'ajoute à l\'historique.</string>
-    <string name="rate_currency">Devise</string>
-    <string name="rate_type">Type</string>
-    <string name="rate_value">Prix de 1 %1$s en dinars</string>
-    <string name="rate_add">Ajouter le taux</string>
-    <string name="rate_added">Taux enregistré</string>
     <string name="rate_invalid">Saisissez un taux supérieur à 0, par ex. 150.25</string>
-    <string name="rate_current">Taux actuels</string>
     <string name="rate_history">Historique</string>
     <string name="rate_unset">Non défini</string>
     <string name="field_currency">Devise</string>
@@ -513,4 +507,9 @@
     <string name="src_try_robots">Le robots.txt du site interdit cette page.</string>
     <string name="src_try_blocked">Le site a bloqué la requête (%1$s). L\'application ne contourne pas.</string>
     <string name="src_try_load">Chargement impossible (%1$s).</string>
+    <string name="rates_edit">Modifier les taux</string>
+    <string name="rates_edit_title">Taux du Square et de la banque</string>
+    <string name="rates_edit_note">Prix d\'un euro ou d\'un dollar en dinars. Laissez vide un taux inconnu. Chaque changement reste dans l\'historique.</string>
+    <string name="rates_gap">%1$s : Square %2$s par rapport à la banque</string>
+    <string name="rates_date">Taux le plus ancien saisi le %1$s</string>
 </resources>

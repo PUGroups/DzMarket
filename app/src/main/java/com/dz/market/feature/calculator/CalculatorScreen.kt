@@ -16,11 +16,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dz.market.R
 import com.dz.market.core.database.entity.ExchangeRateEntity
 import com.dz.market.core.database.entity.ProfitCalculationEntity
-import com.dz.market.core.designsystem.DropdownField
 import com.dz.market.domain.calculator.DecimalInput
-import com.dz.market.domain.model.AppCurrency
 import com.dz.market.domain.model.ProductKind
-import com.dz.market.domain.model.RateType
 import com.dz.market.domain.util.MoneyFormat
 import java.text.DateFormat
 import java.util.Date
@@ -43,9 +40,8 @@ fun CalculatorScreen(vm: CalculatorViewModel = hiltViewModel()) {
                 CalcTab.PHYSICAL -> FormTab(vm, ProductKind.PHYSICAL)
                 CalcTab.DIGITAL -> FormTab(vm, ProductKind.DIGITAL)
                 CalcTab.RATES -> {
-                    val current by vm.currentRates.collectAsStateWithLifecycle()
                     val history by vm.rateHistory.collectAsStateWithLifecycle()
-                    RatesContent(current, history, vm::addRate)
+                    RatesContent(history)
                 }
                 CalcTab.SAVED -> {
                     val list by vm.savedList.collectAsStateWithLifecycle()
@@ -78,38 +74,11 @@ private fun FormTab(vm: CalculatorViewModel, kind: ProductKind) {
 }
 
 @Composable
-internal fun RatesContent(
-    current: List<ExchangeRateEntity>, history: List<ExchangeRateEntity>,
-    onAdd: (AppCurrency, RateType, String) -> Boolean
-) {
-    val foreign = remember { AppCurrency.entries.filter { it != AppCurrency.DZD } }
-    var currency by remember { mutableStateOf(AppCurrency.EUR) }
-    var type by remember { mutableStateOf(RateType.OFFICIAL) }
-    var text by remember { mutableStateOf("") }
+internal fun RatesContent(history: List<ExchangeRateEntity>, card: @Composable () -> Unit = { RatesCard() }) {
     val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text(stringResource(R.string.rate_note), style = MaterialTheme.typography.bodyMedium) }
-        item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DropdownField(stringResource(R.string.rate_currency), currency.name, foreign, { it.name }, { currency = it }, Modifier.weight(1f))
-                        DropdownField(stringResource(R.string.rate_type), stringResource(type.labelRes), RateType.entries,
-                            { stringResource(it.labelRes) }, { type = it }, Modifier.weight(1f))
-                    }
-                    NumberField(text, { text = it }, stringResource(R.string.rate_value, currency.name), null)
-                    Button(onClick = { if (onAdd(currency, type, text)) text = "" }, enabled = text.isNotBlank()) {
-                        Text(stringResource(R.string.rate_add))
-                    }
-                }
-            }
-        }
-        item { Text(stringResource(R.string.rate_current), style = MaterialTheme.typography.titleMedium) }
-        items(foreign.flatMap { c -> RateType.entries.map { c to it } }, key = { "${it.first}-${it.second}" }) { (c, t) ->
-            val r = current.firstOrNull { it.currency == c && it.type == t }
-            ValueRow("${c.name} · ${stringResource(t.labelRes)}", r?.let { rateText(it) } ?: stringResource(R.string.rate_unset))
-        }
+        item { card() }
         if (history.isNotEmpty()) {
             item { Text(stringResource(R.string.rate_history), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
             items(history, key = { it.id }) { r ->

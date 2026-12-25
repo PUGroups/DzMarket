@@ -115,6 +115,13 @@ class DeviceTest {
                 }
                 if (d == Dest.Discovery) Thread.sleep(5_000)
                 shot(base + i + 2, d.route); unlabeled(d.route)
+                if (d == Dest.Dashboard && base == 0) { // أسعار السكوار والبنك: تُكتب من الواجهة وتصل إلى القاعدة
+                    rule.onNodeWithText(ar.getString(R.string.rates_edit)).performClick(); rule.waitForIdle()
+                    listOf("278", "150", "254", "140,2").forEachIndexed { n, v -> rule.onAllNodes(hasSetTextAction())[n].performScrollTo().performTextReplacement(v) }
+                    shot(base + 27, "edit_rates"); unlabeled("edit_rates")
+                    rule.onNodeWithText(ar.getString(R.string.save)).performClick(); rule.waitForIdle(); shot(base + 28, "rates")
+                    assertEquals(listOf("EUR:OFFICIAL:1500000", "EUR:PARALLEL:2780000", "USD:OFFICIAL:1402000", "USD:PARALLEL:2540000"), db { it.rows("SELECT currency||':'||type||':'||dzdPerUnitE4 FROM exchange_rates ORDER BY 1").map { r -> r[0] } })
+                }
                 if (d == Dest.Calculator) { rule.onNodeWithText(ar.getString(R.string.calc_save)).performScrollTo(); shot(base + 20, "calculator_result") }
                 if (d == Dest.Suppliers) { rule.onAllNodesWithText(ar.getString(R.string.sup_compare)).onFirst().performClick(); shot(base + 21, "offers") }
                 if (d == Dest.Discovery) {

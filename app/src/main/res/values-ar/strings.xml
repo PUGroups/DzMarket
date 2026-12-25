@@ -198,8 +198,8 @@
     <string name="sm_add_source">إضافة مصدر</string>
     <string name="ph_other_currency">%1$d سجل بعملة أخرى غير معروض؛ هذا الرسم بعملة %2$s فقط.</string>
     <string name="sm_paused">الجمع متوقف حتى تطّلع على التغيير الحرج في السجل أدناه.</string>
-    <string name="rate_official">رسمي (بنكي)</string>
-    <string name="rate_parallel">السوق الموازية</string>
+    <string name="rate_official">البنك</string>
+    <string name="rate_parallel">السكوار</string>
     <string name="calc_purchase">سعر الشراء للوحدة</string>
     <string name="calc_selling">سعر البيع</string>
     <string name="calc_ads">الإعلان لكل طلب</string>
@@ -272,13 +272,7 @@
     <string name="calc_delete_title">حذف هذا الحساب؟</string>
     <string name="calc_saved_rates_note">النتيجة المحفوظة تبقى بأسعار صرف يوم الحفظ. عند فتحها تُحسب من جديد بآخر أسعارك.</string>
     <string name="rate_note">أدخل الأسعار بنفسك: التطبيق لا يفترض أي سعر. كل سعر جديد يُضاف إلى السجل.</string>
-    <string name="rate_currency">العملة</string>
-    <string name="rate_type">النوع</string>
-    <string name="rate_value">سعر 1 %1$s بالدينار</string>
-    <string name="rate_add">إضافة السعر</string>
-    <string name="rate_added">تم حفظ السعر</string>
     <string name="rate_invalid">أدخل سعراً أكبر من 0، مثال: 150.25</string>
-    <string name="rate_current">الأسعار الحالية</string>
     <string name="rate_history">السجل</string>
     <string name="rate_unset">غير مُدخل</string>
     <string name="field_currency">العملة</string>
@@ -513,4 +507,9 @@
     <string name="src_try_robots">ملف robots.txt في الموقع يمنع هذه الصفحة.</string>
     <string name="src_try_blocked">الموقع حجب الطلب (%1$s). التطبيق لا يتجاوز الحجب.</string>
     <string name="src_try_load">تعذّر التحميل (%1$s).</string>
+    <string name="rates_edit">تعديل الأسعار</string>
+    <string name="rates_edit_title">أسعار السكوار والبنك</string>
+    <string name="rates_edit_note">سعر اليورو أو الدولار الواحد بالدينار. اترك ما لا تعرفه فارغاً. كل تعديل يبقى في السجل.</string>
+    <string name="rates_gap">%1$s: السكوار %2$s مقارنة بالبنك</string>
+    <string name="rates_date">أقدم سعر أُدخل بتاريخ %1$s</string>
 </resources>

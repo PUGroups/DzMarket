@@ -17,12 +17,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dz.market.R
 import com.dz.market.core.designsystem.*
 import com.dz.market.core.navigation.Dest
+import com.dz.market.feature.calculator.RatesCard
 
 @Composable
 fun DashboardScreen(onNavigate: (Dest) -> Unit, vm: DashboardViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PriceSearchCard(s) { onNavigate(Dest.Discovery) } }
+        item { RatesCard() }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard(R.string.dash_physical, s.physical, Modifier.weight(1f)) { onNavigate(Dest.Physical) }

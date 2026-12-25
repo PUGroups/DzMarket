@@ -30,6 +30,12 @@ class RateTable(private val dzdPerUnitE4: Map<AppCurrency, Long>) {
     companion object { const val SCALE = 10_000L }
 }
 
+object RateGap {
+    /** كم يزيد السكوار على البنك بالمئة. */
+    fun percent(parallelE4: Long?, officialE4: Long?): Double? =
+        if (parallelE4 == null || officialE4 == null || officialE4 <= 0) null else (parallelE4 - officialE4) * 100.0 / officialE4
+}
+
 object DecimalInput {
     /** "151,25" → 1512500 (×10000). النقطة والفاصلة كلتاهما عشريتان هنا، بلا فواصل آلاف. */
     fun rateE4(text: String): Long? = scaled(text, 4)?.takeIf { it in 1..100_000_000_000L }

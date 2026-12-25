@@ -13,7 +13,6 @@ import com.dz.market.data.repository.ExchangeRateRepository
 import com.dz.market.domain.calculator.*
 import com.dz.market.domain.model.AppCurrency
 import com.dz.market.domain.model.ProductKind
-import com.dz.market.domain.model.RateType
 import com.dz.market.domain.util.MoneyFormat
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -46,8 +45,6 @@ class CalculatorViewModel @Inject constructor(
 
     val productList: StateFlow<List<ProductEntity>> =
         products.observeAllActive().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val currentRates: StateFlow<List<ExchangeRateEntity>> =
-        rates.current.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val rateHistory: StateFlow<List<ExchangeRateEntity>> =
         rates.history.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val savedList: StateFlow<List<ProfitCalculationEntity>> =
@@ -104,15 +101,4 @@ class CalculatorViewModel @Inject constructor(
     }
 
     fun delete(id: Long) = viewModelScope.launch { saved.delete(id) }
-
-    /** يعيد true إذا كان السعر صالحاً. */
-    fun addRate(currency: AppCurrency, type: RateType, text: String): Boolean {
-        val e4 = DecimalInput.rateE4(text)
-        if (e4 == null) { message.value = ctx.getString(R.string.rate_invalid); return false }
-        viewModelScope.launch {
-            rates.add(currency, type, e4)
-            message.value = ctx.getString(R.string.rate_added)
-        }
-        return true
-    }
 }
