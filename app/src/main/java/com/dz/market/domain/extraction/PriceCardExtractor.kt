@@ -58,7 +58,7 @@ object PriceCardExtractor {
         while (true) {
             val up = box.parent() ?: break
             val t = up.text()
-            if (up === body || t.length > 60) break
+            if (up === body || t.length > 60 || up.selectFirst(HEADINGS) != null) break
             val found = PriceText.findPriced(t)
             if (found.size > 3 || t.count { it.isLetter() } - found.size * 3 > 12) break
             if (found.size > 1) box = up else { if (up.children().size > 1 && t.length > found.sumOf { it.length } + 12) break; box = up }
