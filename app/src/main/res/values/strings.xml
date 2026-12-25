@@ -474,4 +474,9 @@
     <string name="sev_critical">Critical</string>
     <string name="tab_home">Home</string>
     <string name="tab_alerts">Alerts</string>
+    <string name="ref_title">Reference price (median)</string>
+    <string name="ref_title_weak">Observed price, too few offers to judge</string>
+    <string name="ref_range">From %1$s to %2$s</string>
+    <string name="ref_basis">Offers: %1$d · Shops: %2$d · Last seen: %3$s</string>
+    <string name="ref_cheapest">Open the cheapest: %1$s</string>
 </resources>

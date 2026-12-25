@@ -1,0 +1,22 @@
+name: Review new sources
+
+on:
+  workflow_dispatch:
+    inputs:
+      sites:
+        description: Listing page URLs, separated by spaces
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read robots, terms and prices
+        env:
+          SITES: ${{ inputs.sites }}
+        run: python3 -I .github/review_sources.py $SITES

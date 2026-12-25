@@ -31,6 +31,7 @@ import com.dz.market.core.database.entity.MarketplaceEntity
 import com.dz.market.core.designsystem.DropdownField
 import com.dz.market.core.designsystem.FormDialog
 import com.dz.market.core.designsystem.TextInput
+import com.dz.market.domain.market.ReferencePrice
 import com.dz.market.domain.model.SiteReview
 import com.dz.market.domain.quality.ListingQuality
 import com.dz.market.domain.util.MoneyFormat
@@ -55,7 +56,7 @@ fun DiscoveryScreen(vm: DiscoveryViewModel = hiltViewModel()) {
 private fun ListingsTab(vm: DiscoveryViewModel) {
     val listings by vm.listings.collectAsStateWithLifecycle()
     val markets by vm.marketplaces.collectAsStateWithLifecycle()
-    val query by vm.query.collectAsStateWithLifecycle()
+    val query by vm.query.collectAsStateWithLifecycle(); val reference by vm.reference.collectAsStateWithLifecycle()
     val filter by vm.sourceFilter.collectAsStateWithLifecycle()
     val names = remember(markets) { markets.associate { it.id to it.name } }
     val uri = LocalUriHandler.current
@@ -76,6 +77,7 @@ private fun ListingsTab(vm: DiscoveryViewModel) {
             onSelect = { vm.setSource(it?.id) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
         )
+        reference?.let { ReferenceCard(it) { u -> runCatching { uri.openUri(u) } } }
         if (listings.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) {
                 Text(stringResource(R.string.disc_empty), textAlign = TextAlign.Center)
@@ -90,6 +92,20 @@ private fun ListingsTab(vm: DiscoveryViewModel) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReferenceCard(r: ReferencePrice, onOpen: (String) -> Unit) {
+    val fmt = remember { DateFormat.getDateInstance(DateFormat.SHORT) }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(if (r.solid) R.string.ref_title else R.string.ref_title_weak), style = MaterialTheme.typography.titleSmall)
+            Text(MoneyFormat.format(r.medianMinor, r.currency), style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.ref_range, MoneyFormat.format(r.minMinor, r.currency), MoneyFormat.format(r.maxMinor, r.currency)), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ref_basis, r.offers, r.sites, fmt.format(Date(r.newestAt))), style = MaterialTheme.typography.bodySmall)
+            TextButton({ onOpen(r.cheapest.url) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.ref_cheapest, Bidi.auto(r.cheapest.site))) }
         }
     }
 }

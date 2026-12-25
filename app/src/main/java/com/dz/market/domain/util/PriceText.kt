@@ -7,9 +7,9 @@ object PriceText {
     private val number = Regex("""\d[\d\s.,\u00A0\u202F]*""")
 
     private const val AMOUNT = """(?<![\p{L}\d.,])(\d{1,3}(?:[ \u00A0\u202F.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)"""
-    /** المبلغ قبل العملة ("45 000 DA") أو بعدها للرموز فقط ("$12.99"، "£6.99"). */
+    /** المبلغ قبل العملة ("45 000 DA") أو بعدها ("$12.99"، "DA 5.200,00"، "د.ج 4.900,00"). */
     private val withCurrency = Regex(
-        AMOUNT + """[\s\u00A0\u202F]*(DZD|DA|د\.ج|دج|EUR|€|USD|\$|GBP|£)(?!\p{L})""" + "|(\\$|£|€)[\\s\\u00A0\\u202F]?" + AMOUNT,
+        AMOUNT + """[\s\u00A0\u202F]*(DZD|DA|د\.ج|دج|EUR|€|USD|\$|GBP|£)(?!\p{L})""" + "|(\\$|£|€|(?<![\\p{L}\\d])(?:DZD|DA|د\\.ج|دج))[\\s\\u00A0\\u202F]?" + AMOUNT,
         RegexOption.IGNORE_CASE
     )
     /** "2.80 مليار" أو "3 millions": لا نعرف إن كانت بالدينار أم بالسنتيم، فلا نخمّن. */

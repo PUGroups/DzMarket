@@ -14,7 +14,7 @@ import com.dz.market.core.datastore.SecretName
 import com.dz.market.core.datastore.SecretStore
 import com.dz.market.data.repository.DiscoveryRepository
 import com.dz.market.data.repository.PriceHistoryRepository
-import com.dz.market.domain.market.EnvatoSearch
+import com.dz.market.domain.market.*
 import com.dz.market.domain.model.DataOrigin
 import com.dz.market.domain.model.DigitalCategory
 import com.dz.market.domain.model.PhysicalCategory
@@ -57,8 +57,18 @@ class DiscoveryViewModel @Inject constructor(
     val listings: StateFlow<List<DiscoveredListingEntity>> =
         combine(discovery.observeRecent(), query, sourceFilter) { list, q, s ->
             val needle = q.trim().lowercase()
-            list.filter { (s == null || it.marketplaceId == s) && (needle.isEmpty() || it.title.lowercase().contains(needle)) }
+            list.filter { (s == null || it.marketplaceId == s) && (needle.isEmpty() || it.title.lowercase().contains(needle) || TitleMatch.matches(q, it.title)) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** السعر المرجعي لما يكتبه المستخدم، من كل المتاجر مهما كان الموقع المختار. */
+    val reference: StateFlow<ReferencePrice?> =
+        combine(discovery.observeAll(), marketsDao.observeAll(), query) { all, m, q ->
+            if (q.trim().length < 3) return@combine null
+            val names = m.associate { it.id to it.name }
+            ReferencePrices.compute(q, all.mapNotNull { l ->
+                l.priceMinor?.takeIf { l.quality.trusted }?.let { SeenPrice(l.title, it, l.currency, names[l.marketplaceId] ?: l.sourceId, l.lastSeenAt, l.url) }
+            }, System.currentTimeMillis())
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setQuery(s: String) { query.value = s }
     fun setSource(id: String?) { sourceFilter.value = id }
