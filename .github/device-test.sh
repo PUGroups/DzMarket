@@ -10,6 +10,13 @@ adb shell am instrument -w com.dz.market.test/androidx.test.runner.AndroidJUnitR
 adb logcat -d -s DZTEST:* | tee out/live.txt
 adb logcat -d AndroidRuntime:E '*:S' | tail -60 | tee out/crash.txt
 adb logcat -d | grep -iE 'com.dz.market.* (has died|exited)|Killing .*com.dz.market|Render process|lowmemorykiller.*(dz.market|webview)|Fatal signal|ANR in com.dz' | tail -25 | sed 's/^/CRASHINFO /'
+# سبب الإغلاق كما يسجله أندرويد نفسه، ومقتطف السجل حول لحظته
+adb shell dumpsys activity exit-info com.dz.market | grep -E "timestamp|reason|description|pss|rss" | head -24 | sed 's/^/EXITINFO /'
+if ! grep -q "^OK (" out/result.txt; then
+  adb logcat -d > out/full.txt; L=$(grep -nE "Process com.dz.market .* has died" out/full.txt | head -1 | cut -d: -f1)
+  [ -n "$L" ] && head -n "$L" out/full.txt | tail -400 | grep -iE "lmkd|lowmem|kill|libc|DEBUG|tombstone|art|WebView|chromium|OutOfMemory|died" | tail -40 | cut -c1-220 | sed 's/^/AROUND /'
+  adb shell cat /proc/meminfo | head -3 | sed 's/^/MEM /'
+fi
 adb exec-out run-as com.dz.market tar cf - files/shots > out/shots.tar
 tar xf out/shots.tar -C out || true
 # زمن الفتح البارد على المحاكي (نسخة debug، فالهاتف الحقيقي أسرع عادة)
