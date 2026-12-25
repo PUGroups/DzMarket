@@ -11,12 +11,12 @@ import javax.inject.Inject
 
 data class DashboardState(
     val physical: Int = 0, val digital: Int = 0, val watchlists: Int = 0, val unread: Int = 0,
-    val sources: Int = 0, val avgHealth: Int = 100, val needAttention: Int = 0
+    val sources: Int = 0, val avgHealth: Int = 100, val needAttention: Int = 0, val prices: Int = 0, val shops: Int = 0
 )
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
-    products: ProductDao, watchlists: WatchlistDao, notifications: NotificationDao, sources: SourceMonitorDao
+    products: ProductDao, watchlists: WatchlistDao, notifications: NotificationDao, sources: SourceMonitorDao, discovery: DiscoveryDao
 ) : ViewModel() {
     val state: StateFlow<DashboardState> = combine(
         products.observeCount(ProductKind.PHYSICAL),
@@ -30,5 +30,6 @@ class DashboardViewModel @Inject constructor(
             avgHealth = if (s.isEmpty()) 100 else s.map { it.healthScore }.average().toInt(),
             needAttention = s.count { it.healthScore < 40 }
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardState())
+    }.let { base -> combine(base, discovery.observePricedCount(), discovery.observeShopCount()) { s, prices, shops -> s.copy(prices = prices, shops = shops) } }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardState())
 }

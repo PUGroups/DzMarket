@@ -58,9 +58,8 @@
 | Electro Pro DZ | أجهزة منزلية | robots يسمح بصفحات المنتجات؛ لا صفحة شروط | جمع تلقائي |
 | Hardsoft | حواسيب | robots مفتوح؛ لا صفحة شروط | جمع تلقائي |
 | AMI Informatique، Tiza Informatique | حواسيب | robots يسمح؛ لم تظهر صفحة شروط | جمع تلقائي |
-| Orchidea | عناية وتجميل | شروط البيع تحمي الصور والنصوص فقط | جمع تلقائي |
 | H&O Parapharmacie، Parapharmacie MCS | عناية وتجميل | لا ذكر للجمع الآلي في الشروط | جمع تلقائي |
 | PrixAlgerie | سوق عام | المادة 22 تمنع الاستخراج الآلي غير المرخص | يدوي |
 | Fresh Skin Aura | عناية وتجميل | الإشعارات القانونية تمنع الاستخراج دون إذن | يدوي |
 
-لم تُضف: Campus Informatique (يرفض الطلب 403)، Digitec (فحص بوتات)، Kadisse (503)، ADH Parapharm (يحجب معظم الروبوتات بالاسم)، Zorando (لم تُقرأ شروطه)، Amine Phone (هواتف كثيرة بلا اسم)، Belaouane (الموقع معلّق).
+لم تُضف: Orchidea (صار يعرض صفحة تحقق من الروبوتات)، Campus Informatique (يرفض الطلب 403)، Digitec (فحص بوتات)، Kadisse (503)، ADH Parapharm (يحجب معظم الروبوتات بالاسم)، Zorando (لم تُقرأ شروطه)، Amine Phone (هواتف كثيرة بلا اسم)، Belaouane (الموقع معلّق).

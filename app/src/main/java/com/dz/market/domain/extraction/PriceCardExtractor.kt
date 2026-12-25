@@ -14,7 +14,7 @@ object PriceCardExtractor {
     private const val HEADINGS = "h1,h2,h3,h4,h5,h6"
     private val badges = setOf(
         "vente", "services", "service", "location", "emploi", "vidéo", "video", "neuf", "occasion", "nouveau", "promo", "promotion",
-        "en stock", "rupture de stock", "prix négociable", "ajouter aux favoris", "ajouter au panier", "voir", "détails", "partager", "gif", "add to collection", "add to cart", "new", "sale",
+        "en stock", "rupture de stock", "prix négociable", "ajouter aux favoris", "ajouter au panier", "voir", "détails", "partager", "gif", "add to collection", "add to cart", "new", "sale", "découvrir", "choix des options", "commander", "acheter", "lire la suite", "aperçu rapide", "voir le produit", "votre panier", "panier", "choose options", "quick view",
         "اتصال", "إتصال", "التوصيل متوفر", "جديد", "مستعمل", "عرض", "بيع"
     )
 
@@ -53,8 +53,9 @@ object PriceCardExtractor {
 
         return groups.entries.mapIndexedNotNull { i, (_, prices) ->
             val card = cards[i]
-            val link = section?.let { sec -> named[i].firstOrNull { sectionOf(it.first) == sec } ?: return@mapIndexedNotNull null }
-            if (section == null && mark != null && marks[i] != mark) return@mapIndexedNotNull null
+            val link = section?.let { sec -> named[i].firstOrNull { sectionOf(it.first) == sec } }
+            // بلا رابط منتج مسمّى: نقبلها فقط إن كُتب سعرها كبقية المنتجات
+            if (link == null && ((mark != null && marks[i] != mark) || (mark == null && section != null))) return@mapIndexedNotNull null
             val title = link?.second ?: candidates[i].firstOrNull { it !in repeated } ?: return@mapIndexedNotNull null
             val all = prices.map { PriceText.findPriced(it.text()).first() }
             val priced = all.filter { it.currency == all[0].currency }.minBy { it.minor }
@@ -72,7 +73,7 @@ object PriceCardExtractor {
     /** "https://x.dz/produit/abc" → "x.dz/produit"؛ صفحة من مستوى واحد لا قسم لها. */
     private fun sectionOf(url: String): String? {
         val parts = url.substringAfter("://").substringBefore('?').trimEnd('/').split('/')
-        return if (parts.size >= 3) parts[0] + "/" + parts[1] else null
+        return if (parts.size >= 3 || (parts.size == 2 && parts[1].isNotEmpty() && "?id=" in url)) parts[0] + "/" + parts[1] else null
     }
 
     private fun signature(e: Element) = listOf(e, e.parent()).joinToString(">") { x -> x?.let { it.tagName() + it.classNames().filterNot { c -> c.any(Char::isDigit) }.sorted() }.orEmpty() }
@@ -111,18 +112,21 @@ object PriceCardExtractor {
 
     private fun titleCandidates(card: Element, price: Element): List<String> {
         val skip = price.allElements.toSet()
+        // نص رابط القسم أو الماركة ليس اسم المنتج
+        val labels = card.select("a[href]").filter { a -> a.absUrl("href").let { "/product" !in it && sectionOf(it)?.let(otherSection::containsMatchIn) == true } }.map { it.text().trim() }.toSet()
         val heading = card.select(HEADINGS).map { it.text().trim() }
         val leaves = card.allElements.filter { it !in skip }.map { it.ownText().trim() }
         val attrs = card.select("a[title],a[aria-label],button[aria-label],img[alt]").flatMap { e -> listOf("title", "aria-label", "alt").map { e.attr(it).trim() } }
-        return (heading + leaves + attrs).filter(::looksLikeTitle)
+        return (heading + leaves + attrs).filter { looksLikeTitle(it) && it !in labels }
     }
 
     private fun looksLikeTitle(s: String) =
-        s.count { it.isLetter() } >= 3 && s.lowercase() !in badges && PriceText.findPriced(s).isEmpty()
+        s.count { it.isLetter() } >= 3 && s.trim { !it.isLetterOrDigit() }.lowercase() !in badges && PriceText.findPriced(s).isEmpty()
 
     private fun urlOf(card: Element, title: String): String? {
         val heading = card.selectFirst(HEADINGS)
         val candidates = listOfNotNull(
+            card.select("a[href]").firstOrNull { it.text().trim() == title },
             heading?.selectFirst("a[href]"), heading?.closest("a[href]"), card.closest("a[href]"),
             card.select("a[href]").firstOrNull { title in it.text() }, card.selectFirst("a[href]")
         )

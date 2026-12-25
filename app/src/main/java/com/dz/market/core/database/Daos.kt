@@ -119,6 +119,8 @@ interface ListingDao {
 
 @Dao
 interface DiscoveryDao {
+    @Query("SELECT COUNT(*) FROM discovered_listings WHERE priceMinor IS NOT NULL") fun observePricedCount(): Flow<Int>
+    @Query("SELECT COUNT(DISTINCT marketplaceId) FROM discovered_listings WHERE priceMinor IS NOT NULL") fun observeShopCount(): Flow<Int>
     @Query("SELECT * FROM discovered_listings WHERE dedupKey = :dedupKey LIMIT 1")
     suspend fun findByKey(dedupKey: String): DiscoveredListingEntity?
     @Insert suspend fun insert(l: DiscoveredListingEntity): Long

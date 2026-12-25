@@ -5,6 +5,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -19,6 +22,7 @@ import com.dz.market.core.navigation.Dest
 fun DashboardScreen(onNavigate: (Dest) -> Unit, vm: DashboardViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { PriceSearchCard(s) { onNavigate(Dest.Discovery) } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard(R.string.dash_physical, s.physical, Modifier.weight(1f)) { onNavigate(Dest.Physical) }
@@ -32,6 +36,20 @@ fun DashboardScreen(onNavigate: (Dest) -> Unit, vm: DashboardViewModel = hiltVie
             }
         }
         item { SourcesCard(s) { onNavigate(Dest.SourceMonitor) } }
+    }
+}
+
+/** أهم ما في التطبيق: كم سعر أي منتج الآن في المتاجر؟ */
+@Composable
+private fun PriceSearchCard(s: DashboardState, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Search, null)
+            Column {
+                Text(stringResource(R.string.dash_price_search), style = MaterialTheme.typography.titleMedium)
+                Text(if (s.prices == 0) stringResource(R.string.dash_price_empty) else stringResource(R.string.dash_price_basis, s.prices, s.shops), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 

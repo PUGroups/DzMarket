@@ -479,4 +479,7 @@
     <string name="ref_range">من %1$s إلى %2$s</string>
     <string name="ref_basis">عدد العروض: %1$d · عدد المتاجر: %2$d · آخر رصد: %3$s</string>
     <string name="ref_cheapest">افتح الأرخص: %1$s</string>
+    <string name="dash_price_search">كم سعره في السوق؟</string>
+    <string name="dash_price_empty">التطبيق يجمع الأسعار الآن، عُد بعد دقائق</string>
+    <string name="dash_price_basis">ابحث في الأسعار المرصودة: %1$d · المتاجر: %2$d</string>
 </resources>

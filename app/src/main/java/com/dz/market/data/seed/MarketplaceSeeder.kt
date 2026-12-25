@@ -37,7 +37,6 @@ class MarketplaceSeeder @Inject constructor(
         Entry("hardsoft", "Hardsoft", "https://hardsoft.dz/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("ami", "AMI Informatique", "https://ami-dz.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("tiza", "Tiza Informatique", "https://www.tiza-informatique.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
-        Entry("orchidea", "Orchidea", "https://orchidea-dz.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("ho_para", "H&O Parapharmacie", "https://ho-parapharmacie.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("mcs_para", "Parapharmacie MCS", "https://parapharmaciemcs.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("prixalgerie", "PrixAlgerie", "https://prixalgerie.com/", ProductKind.PHYSICAL, "MANUAL_ONLY"),
@@ -85,7 +84,6 @@ class MarketplaceSeeder @Inject constructor(
         Review("hardsoft", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
         Review("ami", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
         Review("tiza", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
-        Review("orchidea", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
         Review("ho_para", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
         Review("mcs_para", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
         Review("prixalgerie", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW), Review("fresh_skin_aura", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW),
@@ -119,8 +117,6 @@ class MarketplaceSeeder @Inject constructor(
         MonitoredSourceEntity(sourceId = "tiza_gpu", name = "Tiza Informatique · Cartes graphiques", url = "https://www.tiza-informatique.com/categorie-produit/composants-pc/carte-graphique/", marketplaceId = "tiza", renderJs = true),
         MonitoredSourceEntity(sourceId = "tiza_cpu", name = "Tiza Informatique · Processeurs", url = "https://www.tiza-informatique.com/categorie-produit/composants-pc/processeurs/", marketplaceId = "tiza", renderJs = true),
         MonitoredSourceEntity(sourceId = "tiza_laptops", name = "Tiza Informatique · PC portables", url = "https://www.tiza-informatique.com/categorie-produit/ordinateurs-portable/", marketplaceId = "tiza", renderJs = true),
-        MonitoredSourceEntity(sourceId = "orchidea_face", name = "Orchidea · Visage", url = "https://orchidea-dz.com/categorie/visage/", marketplaceId = "orchidea"),
-        MonitoredSourceEntity(sourceId = "orchidea_sun", name = "Orchidea · Solaires", url = "https://orchidea-dz.com/categorie/solaire/", marketplaceId = "orchidea"),
         MonitoredSourceEntity(sourceId = "ho_para_shop", name = "H&O Parapharmacie · Boutique", url = "https://ho-parapharmacie.com/shop/", marketplaceId = "ho_para"),
         MonitoredSourceEntity(sourceId = "mcs_para_face", name = "Parapharmacie MCS · Visage", url = "https://parapharmaciemcs.com/collections/soins-visage", marketplaceId = "mcs_para"),
         MonitoredSourceEntity(sourceId = "mcs_para_cerave", name = "Parapharmacie MCS · CeraVe", url = "https://parapharmaciemcs.com/collections/cerave", marketplaceId = "mcs_para"),
@@ -153,7 +149,7 @@ class MarketplaceSeeder @Inject constructor(
 
     companion object {
         /** شروط بعضها تحمي الصور والنصوص: نأخذ الاسم والسعر والرابط فقط. */
-        val FACTS_ONLY = setOf("proxima", "electropro", "hardsoft", "ami", "tiza", "orchidea", "ho_para", "mcs_para")
+        val FACTS_ONLY = setOf("proxima", "electropro", "hardsoft", "ami", "tiza", "ho_para", "mcs_para")
         private const val REVIEW_DATE = 1_798_070_400_000L // 2026-12-24 UTC
         private const val SECOND_REVIEW = 1_798_156_800_000L // 2026-12-25 UTC
     }

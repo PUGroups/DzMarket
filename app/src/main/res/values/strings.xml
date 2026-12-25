@@ -479,4 +479,7 @@
     <string name="ref_range">From %1$s to %2$s</string>
     <string name="ref_basis">Offers: %1$d · Shops: %2$d · Last seen: %3$s</string>
     <string name="ref_cheapest">Open the cheapest: %1$s</string>
+    <string name="dash_price_search">What does it cost on the market?</string>
+    <string name="dash_price_empty">Collecting prices now, come back in a few minutes</string>
+    <string name="dash_price_basis">Observed prices: %1$d · Shops: %2$d</string>
 </resources>
