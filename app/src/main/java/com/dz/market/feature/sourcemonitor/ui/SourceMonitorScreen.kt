@@ -19,9 +19,11 @@ import com.dz.market.R
 import com.dz.market.core.designsystem.*
 import com.dz.market.feature.sourcemonitor.data.*
 import com.dz.market.feature.sourcemonitor.domain.Finding
+import com.dz.market.feature.sourcemonitor.domain.SourceInput
 import com.dz.market.feature.sourcemonitor.worker.SourceMonitorWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -32,7 +34,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SourceMonitorViewModel @Inject constructor(
-    private val dao: SourceMonitorDao, @ApplicationContext private val ctx: Context
+    private val dao: SourceMonitorDao, private val fetcher: SourceFetcher, @ApplicationContext private val ctx: Context
 ) : ViewModel() {
     val sources = dao.sources().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val events = dao.events().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -47,8 +49,16 @@ class SourceMonitorViewModel @Inject constructor(
     fun checkNow(id: String? = null) = SourceMonitorWorker.runNow(ctx, id)
     fun ack(e: ChangeEventEntity) = viewModelScope.launch { dao.acknowledge(e.sourceId, e.type, e.id) }
     fun addSource(i: SourceInput) = viewModelScope.launch {
-        val id = dao.createSource(i.name, i.url, null, i.renderJs, i.waitSelector, i.itemCss, i.titleCss, i.priceCss)
+        val id = dao.createSource(i, fetcher.marketIdFor(i.url))
         SourceMonitorWorker.runNow(ctx, id)
+    }
+    suspend fun preview(i: SourceInput) = fetcher.preview(i)
+    /** المصدر المفتوح للتعديل مع قواعده المحفوظة. */
+    val editing = MutableStateFlow<Pair<String, SourceInput>?>(null)
+    fun edit(s: MonitoredSourceEntity) = viewModelScope.launch { editing.value = s.sourceId to dao.inputOf(s) }
+    fun saveEdit(id: String, i: SourceInput) = viewModelScope.launch {
+        editing.value = null
+        if (dao.updateSource(id, i, fetcher::marketIdFor) && i.enabled) SourceMonitorWorker.runNow(ctx, id)
     }
 }
 
@@ -59,6 +69,7 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
     val paused by vm.paused.collectAsStateWithLifecycle()
     val observations by vm.observations.collectAsStateWithLifecycle()
     val goodsRules by vm.goodsRules.collectAsStateWithLifecycle()
+    val editing by vm.editing.collectAsStateWithLifecycle()
     var goodsFor by remember { mutableStateOf<String?>(null) }
     var showAdd by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
@@ -97,7 +108,10 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
                             style = MaterialTheme.typography.bodySmall
                         )
                         observations[s.sourceId]?.let { ObservationSummary(it) }
-                        Row {
+                        if (!s.enabled) Text(stringResource(R.string.src_disabled), style = MaterialTheme.typography.bodySmall)
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow {
+                            TextButton(onClick = { vm.edit(s) }) { Text(stringResource(R.string.edit)) }
                             TextButton(onClick = { vm.checkNow(s.sourceId) }, enabled = s.enabled) { Text(stringResource(R.string.disc_check_now)) }
                             TextButton(onClick = { goodsFor = s.sourceId }) { Text(stringResource(R.string.goods_button)) }
                         }
@@ -125,7 +139,8 @@ fun SourceMonitorScreen(vm: SourceMonitorViewModel = hiltViewModel()) {
     goodsFor?.let { id ->
         GoodsRuleDialog(goodsRules[id] ?: SourceCategoryRuleEntity(id), onDismiss = { goodsFor = null }) { vm.saveGoodsRule(it); goodsFor = null }
     }
-    if (showAdd) SourceDialog(fixedName = null, onDismiss = { showAdd = false }) { vm.addSource(it); showAdd = false }
+    editing?.let { (id, i) -> key(id) { SourceDialog(i, isNew = false, onTry = vm::preview, onDismiss = { vm.editing.value = null }) { vm.saveEdit(id, it) } } }
+    if (showAdd) SourceDialog(SourceInput(), onTry = vm::preview, onDismiss = { showAdd = false }) { vm.addSource(it); showAdd = false }
 }
 
 private fun severityRes(s: String) = when (s) { "CRITICAL" -> R.string.sev_critical; "MAJOR" -> R.string.sev_major; else -> R.string.sev_minor }

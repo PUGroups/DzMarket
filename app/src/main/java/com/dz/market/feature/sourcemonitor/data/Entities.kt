@@ -81,6 +81,18 @@ interface SourceMonitorDao {
     @Query("SELECT * FROM monitored_sources WHERE enabled = 1") suspend fun enabledSources(): List<MonitoredSourceEntity>
     @Query("UPDATE monitored_sources SET intervalHours = :hours") suspend fun setIntervalForAll(hours: Int)
     @Upsert suspend fun upsertSource(s: MonitoredSourceEntity)
+    @Query("SELECT * FROM monitored_sources WHERE sourceId = :id") suspend fun source(id: String): MonitoredSourceEntity?
+    /** عمودان فقط: الفحص قد يستغرق دقيقة ولا يجوز أن يمحو تعديلاً حفظه المستخدم أثناءه. */
+    @Query("UPDATE monitored_sources SET lastCheckedAt = :at, healthScore = :health WHERE sourceId = :id") suspend fun setChecked(id: String, at: Long, health: Int)
+    @Query("DELETE FROM selector_rules WHERE sourceId = :id") suspend fun deleteRules(id: String)
+    @Query("DELETE FROM source_snapshots WHERE sourceId = :id") suspend fun deleteSnapshots(id: String)
+    @Query("UPDATE source_change_events SET acknowledged = 1 WHERE sourceId = :id") suspend fun acknowledgeAll(id: String)
+    @Transaction suspend fun saveConfig(s: MonitoredSourceEntity, rules: List<SelectorRuleEntity>, restart: Boolean) {
+        upsertSource(s)
+        deleteRules(s.sourceId)
+        rules.forEach { insertRule(it) }
+        if (restart) { deleteSnapshots(s.sourceId); acknowledgeAll(s.sourceId) }
+    }
     @Query("SELECT * FROM selector_rules WHERE sourceId = :id") suspend fun rules(id: String): List<SelectorRuleEntity>
     @Insert suspend fun insertRule(r: SelectorRuleEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertSourceIfAbsent(s: MonitoredSourceEntity)

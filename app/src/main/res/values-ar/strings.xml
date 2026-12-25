@@ -162,7 +162,6 @@
     <string name="src_add">إضافة</string>
     <string name="src_name">الاسم</string>
     <string name="src_url">رابط صفحة القائمة</string>
-    <string name="src_render_js">تشغيل JavaScript (متصفح خفي)</string>
     <string name="src_wait_selector">انتظر ظهور selector (اختياري)</string>
     <string name="src_render_note">أبطأ ويستهلك بيانات وبطارية أكثر. ليس للمواقع التي تتطلب تسجيل دخول. لا يتم تجاوز captcha أبداً.</string>
     <string name="disc_tab_listings">المنتجات المكتشفة</string>
@@ -190,7 +189,6 @@
     <string name="src_item_selector">selector حاوية المنتج (اختياري)</string>
     <string name="src_title_selector">selector العنوان داخلها</string>
     <string name="src_price_selector">selector السعر داخلها</string>
-    <string name="src_json_ld_hint">اترك الـ selectors فارغة لقراءة بيانات المنتج schema.org / JSON-LD تلقائياً.</string>
     <string name="sm_title_health">صحة المصادر</string>
     <string name="sm_check_all">فحص الكل</string>
     <string name="sm_last_checked">آخر فحص: %1$s</string>
@@ -482,4 +480,37 @@
     <string name="dash_price_search">كم سعره في السوق؟</string>
     <string name="dash_price_empty">التطبيق يجمع الأسعار الآن، عُد بعد دقائق</string>
     <string name="dash_price_basis">ابحث في الأسعار المرصودة: %1$d · المتاجر: %2$d</string>
+    <string name="src_edit_title">تعديل المصدر</string>
+    <string name="src_advanced">متقدم: طريقة جلب الاسم والصورة والسعر</string>
+    <string name="src_auto">تلقائي (الأفضل)</string>
+    <string name="src_auto_note">يقرأ بيانات JSON-LD داخل الصفحة، وإلا تعرّف على بطاقات المنتجات.</string>
+    <string name="src_json">JSON / API</string>
+    <string name="src_json_note">الأسرع والأثبت إن كان الموقع ينشر رابط JSON عاماً.</string>
+    <string name="src_js">JavaScript (متصفح خفي)</string>
+    <string name="src_preset">اكتب رابط المتجر ثم املأ الحقول لمنصة:</string>
+    <string name="src_fields_note">الحقول (CSS) اختيارية: اتركها فارغة للاستخراج التلقائي. لقراءة صفة اكتب: ⁦img@data-src⁩</string>
+    <string name="src_image_selector">selector الصورة داخلها</string>
+    <string name="src_link_selector">selector الرابط داخلها</string>
+    <string name="src_json_list">مسار قائمة المنتجات ($ = الجذر)</string>
+    <string name="src_json_title">مسار الاسم</string>
+    <string name="src_json_image">مسار الصورة</string>
+    <string name="src_json_price">مسار السعر</string>
+    <string name="src_json_link">مسار الرابط أو قالبه</string>
+    <string name="src_need_item">حدّد حاوية المنتج أولاً.</string>
+    <string name="src_need_json">مسار القائمة والاسم والسعر مطلوبة.</string>
+    <string name="src_interval">أقصر مدة بين فحصين</string>
+    <string name="src_hours">%1$d ساعة</string>
+    <string name="src_enabled">الفحص مفعّل</string>
+    <string name="src_disabled">الفحص متوقف.</string>
+    <string name="src_try">جرّب الآن</string>
+    <string name="src_trying">جارٍ التجربة…</string>
+    <string name="src_try_ok">المنتجات: %1$d · بصورة: %2$d · بسعر: %3$d</string>
+    <string name="src_try_via">مصدر القراءة: %1$s</string>
+    <string name="src_try_js">الصفحة العادية فارغة، فاختير JavaScript.</string>
+    <string name="src_try_protected">شروط هذا الموقع تمنع إعادة عرض صوره، لذلك نأخذ الاسم والسعر والرابط فقط.</string>
+    <string name="src_try_none">لم يُعثر على أي منتج في هذه الصفحة.</string>
+    <string name="src_try_terms">شروط %1$s تمنع الجمع الآلي.</string>
+    <string name="src_try_robots">ملف robots.txt في الموقع يمنع هذه الصفحة.</string>
+    <string name="src_try_blocked">الموقع حجب الطلب (%1$s). التطبيق لا يتجاوز الحجب.</string>
+    <string name="src_try_load">تعذّر التحميل (%1$s).</string>
 </resources>

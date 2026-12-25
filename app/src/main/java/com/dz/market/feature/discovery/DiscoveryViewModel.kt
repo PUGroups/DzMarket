@@ -22,7 +22,8 @@ import com.dz.market.domain.model.ProductKind
 import com.dz.market.domain.quality.ListingQuality
 import com.dz.market.feature.sourcemonitor.data.SourceMonitorDao
 import com.dz.market.feature.sourcemonitor.data.createSource
-import com.dz.market.feature.sourcemonitor.ui.SourceInput
+import com.dz.market.feature.sourcemonitor.data.SourceFetcher
+import com.dz.market.feature.sourcemonitor.domain.SourceInput
 import com.dz.market.feature.sourcemonitor.worker.SourceMonitorWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,7 +42,7 @@ import javax.inject.Inject
 class DiscoveryViewModel @Inject constructor(
     private val discovery: DiscoveryDao,
     private val marketsDao: MarketplaceDao,
-    private val monitor: SourceMonitorDao,
+    private val monitor: SourceMonitorDao, private val fetcher: SourceFetcher,
     private val products: ProductDao,
     private val prices: PriceHistoryRepository,
     private val repo: DiscoveryRepository, private val secrets: SecretStore, private val client: OkHttpClient,
@@ -99,8 +100,10 @@ class DiscoveryViewModel @Inject constructor(
         } catch (e: IOException) { ctx.getString(R.string.ai_network) }
     }
 
+    suspend fun preview(i: SourceInput) = fetcher.preview(i)
+
     fun addPage(m: MarketplaceEntity, i: SourceInput) = viewModelScope.launch {
-        val id = monitor.createSource(m.name, i.url, m.id, i.renderJs, i.waitSelector, i.itemCss, i.titleCss, i.priceCss)
+        val id = monitor.createSource(i, m.id)
         SourceMonitorWorker.runNow(ctx, id)
     }
 

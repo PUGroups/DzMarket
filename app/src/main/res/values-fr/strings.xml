@@ -162,7 +162,6 @@
     <string name="src_add">Ajouter</string>
     <string name="src_name">Nom</string>
     <string name="src_url">URL de la page de liste</string>
-    <string name="src_render_js">Exécuter JavaScript (navigateur masqué)</string>
     <string name="src_wait_selector">Attendre le sélecteur (facultatif)</string>
     <string name="src_render_note">Plus lent ; consomme plus de données et de batterie. Pas pour les sites protégés par connexion. Les captchas ne sont jamais contournés.</string>
     <string name="disc_tab_listings">Annonces</string>
@@ -190,7 +189,6 @@
     <string name="src_item_selector">Sélecteur du conteneur (facultatif)</string>
     <string name="src_title_selector">Sélecteur du titre à l\'intérieur</string>
     <string name="src_price_selector">Sélecteur du prix à l\'intérieur</string>
-    <string name="src_json_ld_hint">Laissez les sélecteurs vides pour lire automatiquement les données produit schema.org / JSON-LD.</string>
     <string name="sm_title_health">Santé des sources</string>
     <string name="sm_check_all">Tout vérifier</string>
     <string name="sm_last_checked">Dernière vérification : %1$s</string>
@@ -482,4 +480,37 @@
     <string name="dash_price_search">Quel est son prix sur le marché ?</string>
     <string name="dash_price_empty">Collecte des prix en cours, revenez dans quelques minutes</string>
     <string name="dash_price_basis">Prix observés : %1$d · Boutiques : %2$d</string>
+    <string name="src_edit_title">Modifier la source</string>
+    <string name="src_advanced">Avancé : récupération du nom, de l\'image et du prix</string>
+    <string name="src_auto">Automatique (recommandé)</string>
+    <string name="src_auto_note">Lit les données JSON-LD de la page, sinon reconnaît les fiches produit.</string>
+    <string name="src_json">JSON / API</string>
+    <string name="src_json_note">Le plus rapide et stable, si le site publie une adresse JSON publique.</string>
+    <string name="src_js">JavaScript (navigateur masqué)</string>
+    <string name="src_preset">Saisissez l\'adresse de la boutique, puis remplir pour :</string>
+    <string name="src_fields_note">Champs (CSS) facultatifs : laissez vide pour l\'extraction automatique. Pour lire un attribut : img@data-src</string>
+    <string name="src_image_selector">Sélecteur de l\'image à l\'intérieur</string>
+    <string name="src_link_selector">Sélecteur du lien à l\'intérieur</string>
+    <string name="src_json_list">Chemin de la liste ($ = racine)</string>
+    <string name="src_json_title">Chemin du nom</string>
+    <string name="src_json_image">Chemin de l\'image</string>
+    <string name="src_json_price">Chemin du prix</string>
+    <string name="src_json_link">Chemin ou modèle du lien</string>
+    <string name="src_need_item">Indiquez d\'abord le conteneur du produit.</string>
+    <string name="src_need_json">Les chemins de la liste, du nom et du prix sont requis.</string>
+    <string name="src_interval">Intervalle minimal entre deux contrôles</string>
+    <string name="src_hours">%1$d h</string>
+    <string name="src_enabled">Contrôle activé</string>
+    <string name="src_disabled">Contrôle désactivé.</string>
+    <string name="src_try">Essayer</string>
+    <string name="src_trying">Essai en cours…</string>
+    <string name="src_try_ok">Produits : %1$d · avec image : %2$d · avec prix : %3$d</string>
+    <string name="src_try_via">Lu depuis : %1$s</string>
+    <string name="src_try_js">La page simple était vide : JavaScript a été choisi.</string>
+    <string name="src_try_protected">Les conditions de ce site interdisent de réafficher ses images : seuls nom, prix et lien sont gardés.</string>
+    <string name="src_try_none">Aucun produit trouvé sur cette page.</string>
+    <string name="src_try_terms">Les conditions de %1$s interdisent la collecte automatique.</string>
+    <string name="src_try_robots">Le robots.txt du site interdit cette page.</string>
+    <string name="src_try_blocked">Le site a bloqué la requête (%1$s). L\'application ne contourne pas.</string>
+    <string name="src_try_load">Chargement impossible (%1$s).</string>
 </resources>

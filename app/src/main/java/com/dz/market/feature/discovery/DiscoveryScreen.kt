@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import coil.compose.AsyncImage
 import com.dz.market.R
 import com.dz.market.core.designsystem.*
@@ -35,6 +36,7 @@ import com.dz.market.domain.market.ReferencePrice
 import com.dz.market.domain.model.SiteReview
 import com.dz.market.domain.quality.ListingQuality
 import com.dz.market.domain.util.MoneyFormat
+import com.dz.market.feature.sourcemonitor.domain.SourceInput
 import com.dz.market.feature.sourcemonitor.ui.SourceDialog
 import java.text.DateFormat
 import java.util.Date
@@ -119,7 +121,7 @@ private fun ListingCard(l: DiscoveredListingEntity, siteName: String?, onOpen: (
                 contentAlignment = Alignment.Center
             ) {
                 if (!l.imageUrl.isNullOrBlank())
-                    AsyncImage(model = l.imageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    AsyncImage(model = l.imageUrl, contentDescription = null, contentScale = ContentScale.Crop, error = rememberVectorPainter(Icons.Default.Image), modifier = Modifier.fillMaxSize())
                 else Icon(Icons.Default.Image, null)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -201,7 +203,7 @@ private fun SourcesTab(vm: DiscoveryViewModel) {
         FormDialog(R.string.env_search, term.isNotBlank(), { apiFor = null }, { vm.searchEnvato(m, term); apiFor = null }) { TextInput(term, { term = it }, R.string.tr_term) }
     }
     apiMessage?.let { msg -> AlertDialog({ vm.apiMessage.value = null }, { TextButton({ vm.apiMessage.value = null }) { Text(stringResource(R.string.ok)) } }, text = { Text(msg) }) }
-    dialogFor?.let { m -> SourceDialog(fixedName = m.name, onDismiss = { dialogFor = null }) { vm.addPage(m, it); dialogFor = null } }
+    dialogFor?.let { m -> SourceDialog(SourceInput(name = m.name), fixedName = true, onTry = vm::preview, onDismiss = { dialogFor = null }) { vm.addPage(m, it); dialogFor = null } }
 }
 
 private fun policyRes(p: String) = when (p) {

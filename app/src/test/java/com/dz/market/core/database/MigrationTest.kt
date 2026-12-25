@@ -7,7 +7,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.dz.market.core.database.entity.*
 import com.dz.market.domain.model.*
-import com.dz.market.feature.sourcemonitor.data.ChangeEventEntity
+import com.dz.market.feature.sourcemonitor.data.*
+import com.dz.market.feature.sourcemonitor.domain.SourceInput
 import com.dz.market.core.backup.BackupManager
 import com.dz.market.data.repository.DiscoveryRepository
 import com.dz.market.domain.calculator.RateTable
@@ -15,7 +16,6 @@ import com.dz.market.feature.suppliers.rankOffers
 import com.dz.market.data.seed.MarketplaceSeeder
 import com.dz.market.domain.extraction.ExtractedListing
 import com.dz.market.domain.quality.ListingQuality
-import com.dz.market.feature.sourcemonitor.data.MonitoredSourceEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
@@ -106,6 +106,21 @@ class MigrationTest {
         db.discoveryDao().linkProduct(db.discoveryDao().observeRecent().first().single().id, "p")
         repeat(2) { repo.record("s", null, listOf(item(1_500_000)), 2L + it, onNew = { fresh++ }) { old, price, _ -> assertEquals(1_800_000L, old.priceMinor); seen += price } }
         assertEquals(listOf(1_500_000L), seen); assertEquals(1, fresh)
+        db.close()
+    }
+
+    @Test fun editingASource() = runTest {
+        val db = open(); val d = db.sourceMonitorDao()
+        val id = d.createSource(SourceInput("Shop", "https://x.dz/a", item = ".c", image = "img@data-src"), "m1")
+        d.insertSnapshot(SnapshotEntity(sourceId = id, takenAt = 1, json = "{}")); d.setChecked(id, 5, 40)
+        d.insertEvents(listOf(ChangeEventEntity(sourceId = id, detectedAt = 1, type = "SELECTOR_BROKEN", severity = "CRITICAL", message = "x")))
+        val i = d.inputOf(d.source(id)!!); assertEquals("img@data-src", i.image)
+        assertFalse(d.updateSource(id, i.copy(name = "New", intervalHours = 24)) { "other" })     // الاسم وحده لا يمحو السجل
+        assertNotNull(d.lastSnapshot(id)); assertEquals(1, d.openCriticalCount(id)); assertEquals(5L, d.source(id)!!.lastCheckedAt)
+        assertTrue(d.updateSource(id, i.copy(image = "img")) { "other" })
+        assertNull(d.lastSnapshot(id)); assertEquals(0, d.openCriticalCount(id)); assertEquals("m1", d.source(id)!!.marketplaceId)
+        assertEquals(listOf(".c", "img"), d.rules(id).map { it.css })
+        assertTrue(d.updateSource(id, i.copy(url = "https://y.dz/")) { "other" }); assertEquals("other", d.source(id)!!.marketplaceId)
         db.close()
     }
 

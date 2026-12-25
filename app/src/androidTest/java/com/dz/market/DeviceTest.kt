@@ -79,6 +79,12 @@ class DeviceTest {
             dump("OBS", "SELECT sourceId, total, trusted, sampled, confirmed, verdict, heading, distribution FROM source_observations")
             dump("EVENT", "SELECT sourceId, type, severity, message FROM source_change_events")
             dump("LISTING", "SELECT sourceId, priceMinor, currency, quality, title, url FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings) WHERE n<=3 OR length(title)<14")
+            dump("IMAGES", "SELECT sourceId, count(*), count(imageUrl) FROM discovered_listings GROUP BY sourceId")
+            // هل تُفتح الصور فعلاً؟ صورتان من كل مصدر
+            d.rows("SELECT sourceId, imageUrl FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings WHERE imageUrl IS NOT NULL) WHERE n<=2").forEach { (s, u) ->
+                val r = runCatching { (java.net.URL(u).openConnection() as java.net.HttpURLConnection).run { connectTimeout = 15_000; readTimeout = 15_000; setRequestProperty("User-Agent", com.dz.market.feature.sourcemonitor.data.SourceFetcher.USER_AGENT); val b = inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }; "$responseCode $contentType ${b?.width}x${b?.height}" } }.getOrElse { it.toString() }
+                Log.i("DZTEST", "IMAGE | $s | $r | $u")
+            }
             dump("SNAP", "SELECT sourceId, length(json), substr(json,1,220) FROM source_snapshots")
         }
         assertTrue("no source was checked", db { it.rows("SELECT 1 FROM monitored_sources WHERE lastCheckedAt IS NOT NULL").isNotEmpty() })
@@ -107,12 +113,24 @@ class DeviceTest {
                     Dest.Notifications -> rule.waitUntil(15_000) { rule.onAllNodesWithText("UnknownHostException", substring = true).fetchSemanticsNodes().isNotEmpty() || rule.onAllNodesWithText("Samsung", substring = true).fetchSemanticsNodes().isNotEmpty() }
                     else -> {}
                 }
+                if (d == Dest.Discovery) Thread.sleep(5_000)
                 shot(base + i + 2, d.route); unlabeled(d.route)
                 if (d == Dest.Calculator) { rule.onNodeWithText(ar.getString(R.string.calc_save)).performScrollTo(); shot(base + 20, "calculator_result") }
                 if (d == Dest.Suppliers) { rule.onAllNodesWithText(ar.getString(R.string.sup_compare)).onFirst().performClick(); shot(base + 21, "offers") }
                 if (d == Dest.Discovery) {
                     rule.onNode(hasSetTextAction()).performTextReplacement("Smartphone Infinix"); rule.waitForIdle(); Thread.sleep(1_500); shot(base + 24, "reference"); rule.onNode(hasSetTextAction()).performTextReplacement("")
                     rule.onNodeWithText(ar.getString(R.string.disc_tab_sources)).performClick(); shot(base + 22, "sites") }
+                if (d == Dest.SourceMonitor) {
+                    rule.onAllNodesWithText(ar.getString(R.string.edit)).onFirst().performClick()
+                    rule.waitUntil(10_000) { rule.onAllNodesWithText(ar.getString(R.string.src_advanced), substring = true).fetchSemanticsNodes().isNotEmpty() }
+                    rule.onNodeWithText(ar.getString(R.string.src_advanced), substring = true).performClick(); shot(base + 25, "edit_source"); unlabeled("edit_source")
+                    if (base == 0) {
+                        rule.onNodeWithText(ar.getString(R.string.src_try)).performScrollTo().performClick()
+                        rule.waitUntil(90_000) { rule.onAllNodesWithText(ar.getString(R.string.src_try)).fetchSemanticsNodes().isNotEmpty() }
+                        Thread.sleep(4_000); rule.onAllNodes(hasScrollAction()).onLast().performTouchInput { swipeUp(); swipeUp() }; shot(base + 26, "try_source")
+                    }
+                    rule.onNodeWithText(ar.getString(R.string.cancel)).performClick(); rule.waitForIdle()
+                }
                 if (d == Dest.SourceMonitor && db { it.rows("SELECT 1 FROM source_change_events").isNotEmpty() }) { rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText(ar.getString(R.string.sm_ack))); shot(base + 23, "log") }
             }
         }

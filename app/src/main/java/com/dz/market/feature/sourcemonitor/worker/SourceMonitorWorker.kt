@@ -6,9 +6,7 @@ import androidx.work.*
 import com.dz.market.core.database.MarketplaceDao
 import com.dz.market.core.datastore.AppSettings
 import com.dz.market.core.notifications.MarketAlerts
-import com.dz.market.core.network.WebViewRenderer
 import com.dz.market.data.repository.DiscoveryRepository
-import com.dz.market.data.seed.MarketplaceSeeder
 import com.dz.market.domain.extraction.*
 import com.dz.market.domain.quality.*
 import com.dz.market.feature.sourcemonitor.data.*
@@ -19,23 +17,17 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import java.net.URI
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 
 @HiltWorker
 class SourceMonitorWorker @AssistedInject constructor(
     @Assisted ctx: Context, @Assisted params: WorkerParameters,
-    private val dao: SourceMonitorDao, private val client: OkHttpClient,
-    private val renderer: WebViewRenderer, private val discovery: DiscoveryRepository,
+    private val dao: SourceMonitorDao, private val fetcher: SourceFetcher, private val discovery: DiscoveryRepository,
     private val markets: MarketplaceDao, private val alerts: MarketAlerts
 ) : CoroutineWorker(ctx, params) {
 
     private val json = Json { ignoreUnknownKeys = true }
-    // User-Agent صريح يعرّف التطبيق (بدون انتحال متصفح)
-    private val ua = "DZMarketIntelligence/1.0 (personal market research app)"
 
     override suspend fun doWork(): Result {
         val only = inputData.getString("sourceId")
@@ -54,22 +46,21 @@ class SourceMonitorWorker @AssistedInject constructor(
 
     private suspend fun check(s: MonitoredSourceEntity) {
         val now = System.currentTimeMillis()
-        val site = markets.all().firstOrNull { it.id == s.marketplaceId || sameSite(it.baseUrl, s.url) }
+        val site = fetcher.siteOf(s.url, s.marketplaceId)
         if (site?.review?.blocksCollection == true) {
             save(s, now, listOf(ChangeFinding(ChangeType.TERMS_FORBIDDEN, Severity.CRITICAL,
                 Finding.TERMS.text(site.name))), null)
             return
         }
-        val origin = URI(s.url).let { "${it.scheme}://${it.rawAuthority}" }
-        val robots = runCatching { get("$origin/robots.txt") }.getOrNull()?.takeIf { it.status == 200 }?.body
+        val robots = fetcher.robotsOf(s.url)
 
-        if (!robotsAllow(robots, s.url)) {
+        if (!fetcher.robotsAllow(robots, s.url)) {
             save(s, now, listOf(ChangeFinding(ChangeType.ROBOTS_DISALLOWED, Severity.CRITICAL,
                 Finding.ROBOTS.text())), null)
             return
         }
         val fetched = try {
-            load(s, s.url).let { Triple(it.status, it.finalUrl, it.body) }
+            fetcher.load(s.url, s.renderJs, s.waitSelector).let { Triple(it.status, it.finalUrl, it.body) }
         } catch (e: Exception) {
             // الإلغاء الحقيقي للعمل يُعاد رميه؛ أما انتهاء المهلة وأخطاء الشبكة فتُسجَّل كتغيير في المصدر
             if (e is CancellationException && e !is TimeoutCancellationException) throw e
@@ -78,15 +69,12 @@ class SourceMonitorWorker @AssistedInject constructor(
         }
         val (status, finalUrl, body) = fetched
 
-        val ruleRows = dao.rules(s.sourceId)
-        val rules = ruleRows.map { SelectorRule(it.name, it.css, it.attr, it.type) }
-        val base = StructureFingerprinter.build(s.sourceId, s.url, status, finalUrl, body, rules, robots, now)
+        val rules = dao.rules(s.sourceId).map { it.toRule() }
+        val base = if (SourceInput.isJson(rules)) StructureFingerprinter.buildFromJson(s.sourceId, s.url, status, body, now)
+        else StructureFingerprinter.build(s.sourceId, s.url, status, finalUrl, body, rules, robots, now)
 
         // استخراج المنتجات: فقط من صفحة سليمة (لا حجب ولا خطأ HTTP)
-        val container = ruleRows.firstOrNull { it.name == "item" }?.css
-        val itemRules = container?.let {
-            SelectorItemRules(it, ruleRows.firstOrNull { r -> r.name == "item.title" }?.css, ruleRows.firstOrNull { r -> r.name == "item.price" }?.css)
-        }
+        val itemRules = dao.inputOf(s).itemRules()
         val ex = if (base.blockSignal == null && status < 400) ListingExtractor.extract(body, finalUrl, itemRules)
         else ExtractionResult(ExtractionMethod.NONE, emptyList())
         val snap = base.copy(extractedCount = ex.listings.size, extractionMethod = ex.method.name)
@@ -94,20 +82,9 @@ class SourceMonitorWorker @AssistedInject constructor(
         val findings = ChangeDetector.compare(prev, snap)
         // لا تُحفظ أسعار من مصدر فيه تغيير حرج (جديد أو لم يطّلع عليه المستخدم بعد)
         val trusted = findings.none { it.severity == Severity.CRITICAL } && dao.openCriticalCount(s.sourceId) == 0
-        val dataFindings = if (trusted) verifyData(s, if (s.marketplaceId in MarketplaceSeeder.FACTS_ONLY) ex.listings.map { it.copy(imageUrl = null) } else ex.listings, body, finalUrl, robots, now) else emptyList()
+        val dataFindings = if (trusted) verifyData(s, fetcher.visible(site, ex.listings), body, finalUrl, robots, now) else emptyList()
         save(s, now, findings + dataFindings, snap)
     }
-
-    private fun robotsAllow(robots: String?, url: String): Boolean = robots == null ||
-        RobotsRules.allows(robots, URI(url).let { it.rawPath.orEmpty().ifBlank { "/" } + (it.rawQuery?.let { q -> "?$q" } ?: "") })
-
-    private fun host(url: String) = runCatching { URI(url).host?.removePrefix("www.") }.getOrNull()
-    private fun sameSite(a: String, b: String) = host(a) != null && host(a) == host(b)
-
-    private fun sameFamily(item: String, page: String) = sameSite(item, page) || host(page)?.let { host(item)?.endsWith(".$it") } == true
-
-    private suspend fun load(s: MonitoredSourceEntity, url: String): Page =
-        if (s.renderJs) renderer.render(url, s.waitSelector.takeIf { url == s.url }).let { Page(it.status, it.finalUrl, it.html) } else get(url)
 
     /** التحقق الدائم: حفظ مع فحص الأسعار، ثم فتح صفحات عيّنة ومطابقة السعر، ثم نوع السلع، ثم حكم على المصدر. */
     private suspend fun verifyData(
@@ -122,14 +99,14 @@ class SourceMonitorWorker @AssistedInject constructor(
         if (fresh > 0 && !firstTime) alerts.onNewListings(s.name, fresh)
 
         var sampled = 0; var confirmed = 0; var mismatched = 0
-        val candidates = quality.filter { (i, q) -> q.trusted && i.url != pageUrl && i.url != s.url && sameFamily(i.url, pageUrl) }.keys
+        val candidates = quality.filter { (i, q) -> q.trusted && i.url != pageUrl && i.url != s.url && SourceFetcher.sameFamily(i.url, pageUrl) }.keys
         for (item in candidates.shuffled().take(SAMPLES)) {
             delay(2_000)
             // متاجر itch.io الفرعية لها robots.txt خاص بكل نطاق
-            val rules = if (sameSite(item.url, pageUrl)) robots
-                else runCatching { get(URI(item.url).let { "${it.scheme}://${it.rawAuthority}/robots.txt" }) }.getOrNull()?.takeIf { it.status == 200 }?.body
-            if (!robotsAllow(rules, item.url)) continue
-            val page = try { load(s, item.url) } catch (e: Exception) {
+            val rules = if (SourceFetcher.sameSite(item.url, pageUrl)) robots
+                else fetcher.robotsOf(item.url)
+            if (!fetcher.robotsAllow(rules, item.url)) continue
+            val page = try { fetcher.load(item.url, s.renderJs, null) } catch (e: Exception) {
                 if (e is CancellationException && e !is TimeoutCancellationException) throw e
                 continue
             }
@@ -180,7 +157,7 @@ class SourceMonitorWorker @AssistedInject constructor(
         val penalty = findings.sumOf { when (it.severity) { Severity.CRITICAL -> 60; Severity.MAJOR -> 30; Severity.MINOR -> 8; else -> 0 }.toInt() }
         // ما دام هناك تغيير حرج لم يُراجَع لا نعرض المصدر كأنه سليم
         val cap = if (dao.openCriticalCount(s.sourceId) > 0) 40 else 100
-        dao.upsertSource(s.copy(lastCheckedAt = now, healthScore = (100 - penalty).coerceIn(0, cap)))
+        dao.setChecked(s.sourceId, now, (100 - penalty).coerceIn(0, cap))
         s.marketplaceId?.let { markets.setStatus(it, marketStatus(findings, snap)) }
         findings.filter { it.severity >= Severity.MAJOR }.maxByOrNull { it.severity }?.let { alerts.onSourceChange(s.sourceId, s.name, it.message) }
     }
@@ -192,15 +169,6 @@ class SourceMonitorWorker @AssistedInject constructor(
         f.any { it.type == ChangeType.HTTP_ERROR } -> "ERROR"
         (snap?.extractedCount ?: 0) > 0 -> "ACTIVE"
         else -> "REACHABLE"
-    }
-
-    private class Page(val status: Int, val finalUrl: String, val body: String)
-
-    private fun get(url: String): Page {
-        val req = Request.Builder().url(url).header("User-Agent", ua).header("Accept-Language", "ar,fr;q=0.8,en;q=0.6").build()
-        client.newBuilder().callTimeout(30, TimeUnit.SECONDS).build().newCall(req).execute().use { r ->
-            return Page(r.code, r.request.url.toString(), r.body?.string().orEmpty().take(2_000_000))
-        }
     }
 
     companion object {

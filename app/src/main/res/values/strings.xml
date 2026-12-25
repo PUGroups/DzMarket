@@ -162,7 +162,6 @@
     <string name="src_add">Add</string>
     <string name="src_name">Name</string>
     <string name="src_url">List page URL</string>
-    <string name="src_render_js">Run JavaScript (hidden browser)</string>
     <string name="src_wait_selector">Wait for selector (optional)</string>
     <string name="src_render_note">Slower; uses more data and battery. Not for login-protected sites. Captchas are never bypassed.</string>
     <string name="disc_tab_listings">Listings</string>
@@ -190,7 +189,6 @@
     <string name="src_item_selector">Item container selector (optional)</string>
     <string name="src_title_selector">Title selector inside it</string>
     <string name="src_price_selector">Price selector inside it</string>
-    <string name="src_json_ld_hint">Leave the selectors empty to read schema.org / JSON-LD product data automatically.</string>
     <string name="sm_title_health">Source health</string>
     <string name="sm_check_all">Check all</string>
     <string name="sm_last_checked">Last check: %1$s</string>
@@ -482,4 +480,37 @@
     <string name="dash_price_search">What does it cost on the market?</string>
     <string name="dash_price_empty">Collecting prices now, come back in a few minutes</string>
     <string name="dash_price_basis">Observed prices: %1$d · Shops: %2$d</string>
+    <string name="src_edit_title">Edit source</string>
+    <string name="src_advanced">Advanced: how name, image and price are fetched</string>
+    <string name="src_auto">Automatic (recommended)</string>
+    <string name="src_auto_note">Reads the JSON-LD data in the page, otherwise recognises the product cards.</string>
+    <string name="src_json">JSON / API</string>
+    <string name="src_json_note">Fastest and most stable, if the site publishes a public JSON address.</string>
+    <string name="src_js">JavaScript (hidden browser)</string>
+    <string name="src_preset">Enter the shop address, then fill in for:</string>
+    <string name="src_fields_note">Fields (CSS) are optional: leave them empty for automatic extraction. To read an attribute: img@data-src</string>
+    <string name="src_image_selector">Image selector inside it</string>
+    <string name="src_link_selector">Link selector inside it</string>
+    <string name="src_json_list">Path of the product list ($ = root)</string>
+    <string name="src_json_title">Name path</string>
+    <string name="src_json_image">Image path</string>
+    <string name="src_json_price">Price path</string>
+    <string name="src_json_link">Link path or template</string>
+    <string name="src_need_item">Enter the product container first.</string>
+    <string name="src_need_json">List, name and price paths are required.</string>
+    <string name="src_interval">Check at most every</string>
+    <string name="src_hours">%1$d h</string>
+    <string name="src_enabled">Checking enabled</string>
+    <string name="src_disabled">Checking is off.</string>
+    <string name="src_try">Try it</string>
+    <string name="src_trying">Trying…</string>
+    <string name="src_try_ok">Products: %1$d · with image: %2$d · with price: %3$d</string>
+    <string name="src_try_via">Read from: %1$s</string>
+    <string name="src_try_js">The normal page was empty, so JavaScript was selected.</string>
+    <string name="src_try_protected">This site\'s terms forbid showing its images again, so only name, price and link are kept.</string>
+    <string name="src_try_none">No product was found on this page.</string>
+    <string name="src_try_terms">The terms of %1$s forbid automatic collection.</string>
+    <string name="src_try_robots">The site\'s robots.txt forbids this page.</string>
+    <string name="src_try_blocked">The site blocked the request (%1$s). The app does not bypass it.</string>
+    <string name="src_try_load">Could not load (%1$s).</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.dz.market.feature.sourcemonitor.domain
 
+import com.dz.market.domain.extraction.ImageFinder
 import kotlinx.serialization.json.*
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -42,7 +43,8 @@ object StructureFingerprinter {
         doc.select("script#__NEXT_DATA__, script#__NUXT_DATA__").forEach { collectJsonKeys(it.data(), "emb", emb) }
 
         val results = rules.associate { r ->
-            val els = doc.select(r.css)
+            // selector كتبه المستخدم: الخاطئ أو الفارغ لا يوقف الفحص
+            val els = if (r.css.isBlank()) emptyList() else runCatching { doc.select(r.css).toList() }.getOrDefault(emptyList())
             r.name to SelectorResult(els.size, els.count { isValid(extract(it, r), r.type) })
         }
         return PageSnapshot(
@@ -78,7 +80,12 @@ object StructureFingerprinter {
             !c.startsWith("jss") && !Regex("\\d{3,}").containsMatchIn(c) &&
             !(c.any { it.isDigit() } && c.any { it.isUpperCase() })
 
-    private fun extract(el: Element, r: SelectorRule) = (if (r.attr != null) el.attr(r.attr) else el.text()).trim()
+    private fun extract(el: Element, r: SelectorRule) = when {
+        r.attr != null -> el.attr(r.attr)
+        r.type == ValueType.IMAGE -> ImageFinder.ofElement(el).orEmpty()
+        r.type == ValueType.URL -> (if (el.hasAttr("href")) el else el.selectFirst("a[href]"))?.absUrl("href").orEmpty()
+        else -> el.text()
+    }.trim()
 
     private fun isValid(v: String, t: ValueType) = when (t) {
         ValueType.PRICE -> priceRegex.containsMatchIn(v)

@@ -20,6 +20,11 @@ object PriceCardExtractor {
 
     fun extract(doc: Document): List<ExtractedListing> {
         val body = doc.clone().also { it.setBaseUri(doc.baseUri()) }.body()
+        // الصورة الحقيقية داخل noscript والظاهرة فارغة: ننقل رابطها قبل حذفه
+        for (n in body.select("noscript:has(img)")) {
+            val img = n.previousElementSibling()?.takeIf { it.tagName() == "img" } ?: continue
+            if (ImageFinder.of(img) == null) n.selectFirst("img")?.let(ImageFinder::of)?.let { img.attr("data-src", it) }
+        }
         body.select("script,style,noscript,template,nav,footer,del,s,strike,[role=deletion]").remove()
         // نص لقارئ الشاشة يكرر السعر القديم والجديد ("Le prix initial était : …") في متاجر WooCommerce
         body.select(".screen-reader-text,.visually-hidden,.sr-only").filter { PriceText.findPriced(it.text()).isNotEmpty() }.forEach { it.remove() }
@@ -63,7 +68,7 @@ object PriceCardExtractor {
             ExtractedListing(
                 title = title.take(300), url = link?.first ?: urlOf(card, title) ?: doc.location(),
                 priceMinor = priced.minor, currency = priced.currency,
-                imageUrl = card.selectFirst("img")?.let { it.absUrl("src").ifBlank { it.absUrl("data-src") } }?.ifBlank { null },
+                imageUrl = ImageFinder.of(card),
                 brand = null, seller = null, availability = Availability.UNKNOWN
             )
         }.distinctBy { it.url + "|" + it.title }

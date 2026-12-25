@@ -148,8 +148,8 @@ class MarketplaceSeeder @Inject constructor(
     }
 
     companion object {
-        /** شروط بعضها تحمي الصور والنصوص: نأخذ الاسم والسعر والرابط فقط. */
-        val FACTS_ONLY = setOf("proxima", "electropro", "hardsoft", "ami", "tiza", "ho_para", "mcs_para")
+        /** المادة 12 من شروط Proxima تمنع إعادة عرض عناصر الموقع: الاسم والسعر والرابط فقط. بقية المتاجر: الصورة تُعرض من رابطها عند المتجر. */
+        val FACTS_ONLY = setOf("proxima")
         private const val REVIEW_DATE = 1_798_070_400_000L // 2026-12-24 UTC
         private const val SECOND_REVIEW = 1_798_156_800_000L // 2026-12-25 UTC
     }

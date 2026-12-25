@@ -5,6 +5,7 @@ import com.dz.market.domain.util.PriceText
 import kotlinx.serialization.json.*
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 import java.net.URI
 
 data class ExtractedListing(
@@ -12,11 +13,14 @@ data class ExtractedListing(
     val imageUrl: String?, val brand: String?, val seller: String?, val availability: Availability
 )
 
-enum class ExtractionMethod { JSON_LD, MICRODATA, SELECTORS, PRICE_CARDS, NONE }
+enum class ExtractionMethod { JSON_API, JSON_LD, MICRODATA, SELECTORS, PRICE_CARDS, NONE }
 data class ExtractionResult(val method: ExtractionMethod, val listings: List<ExtractedListing>)
 
-/** قواعد المستخدم: selector الحاوية، وselectors العنوان والسعر نسبةً إلى الحاوية. */
-data class SelectorItemRules(val container: String, val title: String?, val price: String?)
+/** طريقة اختارها المستخدم لمصدر بدل التلقائية. */
+sealed interface ItemRules
+
+/** selector الحاوية، والبقية نسبةً إليها. تقبل صفةً بعد @ مثل "img@data-src". */
+data class SelectorItemRules(val container: String, val title: String?, val price: String?, val image: String? = null, val link: String? = null) : ItemRules
 
 /**
  * يستخرج المنتجات من HTML بلا قواعد خاصة بكل موقع: بيانات schema.org (JSON-LD) أولاً، ثم microdata.
@@ -24,9 +28,13 @@ data class SelectorItemRules(val container: String, val title: String?, val pric
  */
 object ListingExtractor {
 
-    fun extract(html: String, pageUrl: String, rules: SelectorItemRules? = null, limit: Int = 200): ExtractionResult {
+    fun extract(html: String, pageUrl: String, rules: ItemRules? = null, limit: Int = 200): ExtractionResult {
+        if (rules is JsonItemRules) {
+            val r = runCatching { JsonListingExtractor.extract(html, pageUrl, rules) }.getOrDefault(emptyList())
+            return ExtractionResult(if (r.isEmpty()) ExtractionMethod.NONE else ExtractionMethod.JSON_API, r.take(limit))
+        }
         val doc = runCatching { Jsoup.parse(html, pageUrl) }.getOrNull() ?: return ExtractionResult(ExtractionMethod.NONE, emptyList())
-        if (rules != null && rules.container.isNotBlank()) {
+        if (rules is SelectorItemRules && rules.container.isNotBlank()) {
             val r = runCatching { bySelectors(doc, rules) }.getOrDefault(emptyList())
             if (r.isNotEmpty()) return ExtractionResult(ExtractionMethod.SELECTORS, r.take(limit))
         }
@@ -128,7 +136,7 @@ object ListingExtractor {
                 url = el.selectFirst("a[href]")?.absUrl("href")?.ifBlank { null } ?: doc.location(),
                 priceMinor = price,
                 currency = cur?.ifBlank { null } ?: "DZD",
-                imageUrl = el.selectFirst("img[src]")?.absUrl("src")?.ifBlank { null },
+                imageUrl = ImageFinder.of(el),
                 brand = null, seller = null, availability = Availability.UNKNOWN
             )
         }.distinctBy { it.url + "|" + it.title }
@@ -136,17 +144,27 @@ object ListingExtractor {
     // ---------- selectors من المستخدم ----------
     private fun bySelectors(doc: Document, r: SelectorItemRules): List<ExtractedListing> =
         doc.select(r.container).mapNotNull { el ->
-            val titleEl = r.title?.takeIf { it.isNotBlank() }?.let { el.selectFirst(it) }
-            val title = (titleEl?.text() ?: el.selectFirst("h1,h2,h3,h4,a")?.text())?.trim()
+            val title = (pick(el, r.title)?.let { (e, a) -> if (a == null) e.text() else e.attr(a) } ?: el.selectFirst("h1,h2,h3,h4,a")?.text())?.trim()
             if (title.isNullOrBlank()) return@mapNotNull null
-            val priceText = r.price?.takeIf { it.isNotBlank() }?.let { el.selectFirst(it)?.text() }
+            val priceText = pick(el, r.price)?.let { (e, a) -> if (a == null) e.clone().also { c -> c.select("del,s,strike").remove() }.text() else e.attr(a) }
+            // عدة أسعار في العنصر (قبل التخفيض وبعده): الأدنى. وبلا selector: أول سعر مكتوب بعملته
+            val priced = PriceText.findPriced(priceText ?: el.clone().also { c -> c.select("del,s,strike").remove() }.text())
+            val found = if (priceText != null) priced.minByOrNull { it.minor } else priced.firstOrNull()
             ExtractedListing(
                 title = title.take(300),
-                url = el.selectFirst("a[href]")?.absUrl("href")?.ifBlank { null } ?: doc.location(),
-                priceMinor = priceText?.let(PriceText::parse),
-                currency = PriceText.currencyOrDefault(priceText.orEmpty()),
-                imageUrl = el.selectFirst("img")?.let { it.absUrl("src").ifBlank { it.absUrl("data-src") } }?.ifBlank { null },
+                url = (pick(el, r.link)?.first?.let { if (it.hasAttr("href")) it else it.selectFirst("a[href]") } ?: el.takeIf { it.hasAttr("href") } ?: el.selectFirst("a[href]"))
+                    ?.absUrl("href")?.ifBlank { null } ?: doc.location(),
+                priceMinor = found?.minor ?: priceText?.let(PriceText::parse),
+                currency = found?.currency ?: PriceText.currencyOrDefault(priceText.orEmpty()),
+                imageUrl = pick(el, r.image)?.let { (e, a) -> if (a == null) ImageFinder.ofElement(e) else ImageFinder.ofAttr(e, a) } ?: ImageFinder.of(el),
                 brand = null, seller = null, availability = Availability.UNKNOWN
             )
         }.distinctBy { it.url + "|" + it.title }
+
+    private fun pick(card: Element, rule: String?): Pair<Element, String?>? {
+        if (rule.isNullOrBlank()) return null
+        val css = rule.substringBeforeLast('@').trim(); val attr = rule.substringAfterLast('@', "").trim().ifEmpty { null }
+        val e = if (css.isEmpty()) card else card.selectFirst(css)
+        return e?.let { it to attr }
+    }
 }
