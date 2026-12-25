@@ -22,6 +22,13 @@ adb exec-out run-as com.dz.market tar cf - files/shots > out/shots.tar
 tar xf out/shots.tar -C out || true
 # زمن الفتح البارد على المحاكي (نسخة debug، فالهاتف الحقيقي أسرع عادة)
 for n in 1 2 3; do adb shell am force-stop com.dz.market; sleep 2; echo "DZTEST PERF start $(adb shell am start -W -n com.dz.market/.MainActivity | grep TotalTime)"; sleep 4; done
+# نسخة release المصغّرة: تُفتح وتجمع البيانات فعلاً؟ (التصغير قد يحذف كوداً لازماً)
+adb uninstall com.dz.market > /dev/null; adb logcat -c; adb install -g release-test.apk
+adb shell am start -W -n com.dz.market/.MainActivity | grep TotalTime | sed 's/^/DZTEST RELEASE /'; sleep 75
+PIDR=$(adb shell pidof com.dz.market); echo "DZTEST RELEASE pid=$PIDR"
+[ -n "$PIDR" ] && ! adb logcat -d | grep -q "FATAL EXCEPTION" && echo ok > out/release_ok
+adb logcat -d AndroidRuntime:E '*:S' | tail -30 | sed 's/^/DZTEST RELEASE /'
+adb exec-out screencap -p > out/files/shots/99_release.png
 sudo apt-get install -y -q imagemagick > /dev/null
 i=0
 ls out/files/shots/[0-9][0-9]_*.png | grep -v 00_pdf | sort | xargs -n 6 | while read -r set; do
@@ -29,4 +36,4 @@ ls out/files/shots/[0-9][0-9]_*.png | grep -v 00_pdf | sort | xargs -n 6 | while
   echo "BEGIN_IMG sheet$i"; base64 -w 4000 out/sheet$i.jpg; echo "END_IMG"
 done
 convert out/files/shots/00_pdf.png -resize 1300x -quality 65 out/pdf.jpg && { echo "BEGIN_IMG pdf"; base64 -w 4000 out/pdf.jpg; echo "END_IMG"; }
-grep -q "^OK (" out/result.txt
+grep -q "^OK (" out/result.txt && [ -f out/release_ok ]

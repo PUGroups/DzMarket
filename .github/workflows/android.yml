@@ -63,8 +63,6 @@ jobs:
           path: ~/.android/debug.keystore
           key: debug-keystore-v1
       - run: gradle assembleDebug --stacktrace
-      - name: Check that the minified release builds (unsigned)
-        run: gradle assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: dz-market-debug-apk
@@ -72,7 +70,7 @@ jobs:
 
   build-release:
     name: Build signed release (APK + AAB)
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -84,19 +82,66 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
-      - name: Decode keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      # توقيع ثابت بطلب مالك المشروع، والمستودع خاص. لا تغيّر هذا المفتاح أبداً: يرفض أندرويد التحديث بتوقيع مختلف.
+      # إن جُعل المستودع عاماً فالمفتاح مكشوف: احذفه من هنا ومن التاريخ قبل ذلك.
+      - name: Write the fixed release keystore
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Missing KEYSTORE_BASE64 secret"; exit 1; fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          base64 -d > "$RUNNER_TEMP/release.keystore" <<'KEY'
+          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
+          51Y1VCLRQzFpUM3cAgInEA==
+          KEY
       - name: Assemble release APK and AAB
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: "c4facd8627985b5357d7f53dd75dda273057c975"
+          KEY_ALIAS: dzmarket
+          KEY_PASSWORD: "c4facd8627985b5357d7f53dd75dda273057c975"
+          VERSION_CODE: ${{ github.run_number }}
         run: gradle assembleRelease bundleRelease --stacktrace
+      - name: Check that the signature has not changed
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee certs.txt
+          grep -q "33dcc160834dfd609031b20b0dd7231773af40238e66b9abd0ed647d094ea6f5" certs.txt || { echo "::error::Release signature changed"; exit 1; }
+          "$BT/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | head -1
+          mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/dz-market-${{ github.run_number }}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: dz-market-release

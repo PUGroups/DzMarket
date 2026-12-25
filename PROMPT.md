@@ -685,9 +685,9 @@ Provide `.github/workflows/android.yml`:
 - JDK 17, Gradle set up through `gradle/actions/setup-gradle` with an explicit Gradle version, so the build does not depend on a committed wrapper jar.
 - Job 1: unit tests and lint, with reports uploaded as artifacts.
 - Job 2: debug APK uploaded as an artifact.
-- Job 3 (tags and manual only): signed release APK and AAB, created from secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, then a GitHub Release.
+- Job 3 (every push to main, tags and manual): signed release APK and AAB (artifact `dz-market-release`), versionCode = run number; tags `v*` also create a GitHub Release.
 - Concurrency group that cancels outdated runs. Least-privilege permissions.
-- The keystore is never committed. `app/build.gradle.kts` reads signing values from environment variables.
+- Owner decision (2026-12-25): the release keystore and its password are embedded in `.github/workflows/android.yml` because the repository is private, so every release has the same signature and installs as an update. Never replace that key; CI fails if the certificate changes. Remove it (and its history) before ever making the repository public. API keys still never go into the APK, the repository or CI. `app/build.gradle.kts` reads signing values from environment variables.
 - Document the steps in BUILD.md.
 
 ---

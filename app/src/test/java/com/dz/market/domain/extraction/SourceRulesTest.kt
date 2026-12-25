@@ -21,6 +21,12 @@ class SourceRulesTest {
         assertEquals("https://x.dz/n.jpg", img("""<img src="data:image/gif;base64,R0"><noscript><img src="/n.jpg"></noscript>"""))
     }
 
+    @Test fun mediumSizeIsPreferredAndOddAttributesWork() {
+        assertEquals("https://x.dz/f.jpg?width=360", img("""<img src="/f.jpg?width=3840" srcset="/f.jpg?width=180 180w, /f.jpg?width=360 360w, /f.jpg?width=1080 1080w">"""))
+        assertEquals("https://x.dz/f.jpg", img("""<img src="/f.jpg" srcset="/f2.jpg 2x">"""))
+        assertEquals("https://x.dz/g.png", img("""<img data-lazy_src="/g.png">""")); assertEquals("https://x.dz/h.webp", img("""<img data-poster="/h.webp">"""))
+    }
+
     @Test fun userSelectorsForNameImagePriceAndLink() {
         val h = """<ul><li><a href="/cat">Cat</a><a class="go" href="/p/1">x</a><p class="n">Lampe LED</p><img class="i" src="/s.gif" data-full="/big.jpg"><span class="p"><del>900 DA</del> 700 DA</span></li></ul>"""
         val l = ListingExtractor.extract(h, "https://x.dz/l", SelectorItemRules("li", ".n", ".p", "img.i@data-full", "a.go")).listings.single()

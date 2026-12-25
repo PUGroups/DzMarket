@@ -69,6 +69,11 @@ class WebViewRenderer @Inject constructor(@ApplicationContext private val ctx: C
                         val check = "document.querySelector(${JSONObject.quote(waitForSelector)}) !== null"
                         while (eval(wv, check) != "true") delay(500)
                     }
+                    // الصور المؤجلة يظهر رابطها عند بلوغها: نمرّ على الصفحة كما يفعل القارئ
+                    for (step in 1..12) {
+                        if (eval(wv, "(window.scrollTo(0, ${step * 700}), window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 5)") == "true") break
+                        delay(200)
+                    }
                     val page = eval(wv, "document.documentElement.outerHTML")
                     Triple(status, wv.url ?: url, page)
                 }

@@ -15,8 +15,9 @@ android {
         applicationId = "com.dz.market"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.9.0"
+        // في الإصدار الموقّع: رقم البناء، فيكون كل إصدار أحدث مما قبله
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 5
+        versionName = "0.9.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
