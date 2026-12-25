@@ -62,7 +62,7 @@ fun RatesCard(vm: RatesViewModel = hiltViewModel()) {
             }
             foreign.forEach { c ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("1 ${c.name}", Modifier.weight(0.7f), style = MaterialTheme.typography.titleSmall)
+                    Text(Bidi.ltr("1 ${c.name}"), Modifier.weight(0.7f), style = MaterialTheme.typography.titleSmall)
                     columns.forEach { t ->
                         val r = rate(c, t)
                         Text(r?.let { Bidi.ltr(DecimalInput.formatRate(it.dzdPerUnitE4) + " DZD") } ?: stringResource(R.string.rate_unset), Modifier.weight(1f), textAlign = TextAlign.Center,

@@ -50,7 +50,7 @@ class CalculatorFormTest {
         type("Purchase price per unit", "20"); type("Selling price", "5000")
         rule.onAllNodesWithText("DZD")[0].performScrollTo().performClick()
         rule.onAllNodesWithText("EUR").onLast().performClick()
-        rule.onNodeWithText("Exchange rate missing: EUR (Official (bank)). Add it in the Exchange rates tab.").assertExists()
+        rule.onNodeWithText("Exchange rate missing: EUR (Bank (official)). Add it in the Exchange rates tab.").assertExists()
     }
 
     @Test fun digitalSubscription() {
