@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.View
 import android.webkit.*
+import androidx.annotation.RequiresApi
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
@@ -26,7 +27,7 @@ class WebViewRenderer @Inject constructor(@ApplicationContext private val ctx: C
     @SuppressLint("SetJavaScriptEnabled")
     suspend fun render(url: String, waitForSelector: String? = null, timeoutMs: Long = 25_000): Result {
         require(url.startsWith("https://") || url.startsWith("http://")) { "only http(s) URLs are allowed" }
-        return withContext(Dispatchers.Main) {
+        val (status, finalUrl, raw) = withContext(Dispatchers.Main) {
             val wv = WebView(ctx)
             val loaded = CompletableDeferred<Unit>()
             var status = 200
@@ -48,6 +49,12 @@ class WebViewRenderer @Inject constructor(@ApplicationContext private val ctx: C
                         if (request?.isForMainFrame == true && !loaded.isCompleted)
                             loaded.completeExceptionally(IOException(error?.description?.toString() ?: "load error"))
                     }
+                    /** أندرويد أغلق عملية المتصفح (نقص ذاكرة مثلاً). دون true هنا يُغلق التطبيق كله معها؛ وبعد التحميل تنهي المهلة الانتظار. */
+                    @RequiresApi(26)
+                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                        loaded.completeExceptionally(IOException("web view process ended"))
+                        return true
+                    }
                     override fun onPageFinished(view: WebView?, url: String?) { loaded.complete(Unit) }
                 }
                 // مقاس شاشة هاتف: بعض المواقع لا ترسم القوائم في نافذة مساحتها صفر
@@ -62,14 +69,16 @@ class WebViewRenderer @Inject constructor(@ApplicationContext private val ctx: C
                         val check = "document.querySelector(${JSONObject.quote(waitForSelector)}) !== null"
                         while (eval(wv, check) != "true") delay(500)
                     }
-                    val html = decode(eval(wv, "document.documentElement.outerHTML")).take(2_000_000)
-                    Result(status, wv.url ?: url, html)
+                    val page = eval(wv, "document.documentElement.outerHTML")
+                    Triple(status, wv.url ?: url, page)
                 }
             } finally {
-                wv.stopLoading()
+                runCatching { wv.stopLoading() }
                 wv.destroy()
             }
         }
+        // فك صفحة كبيرة خارج خيط الواجهة حتى لا يتقطع التطبيق
+        return withContext(Dispatchers.Default) { Result(status, finalUrl, decode(raw).take(2_000_000)) }
     }
 
     /** ينتظر حتى يثبت طول النص مرتين متتاليتين (12 ثانية كحد أقصى): الكتالوج قد يصل بعد تحميل الصفحة بثوانٍ. */

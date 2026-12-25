@@ -9,6 +9,7 @@ adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w com.dz.market.test/androidx.test.runner.AndroidJUnitRunner | tee out/result.txt
 adb logcat -d -s DZTEST:* | tee out/live.txt
 adb logcat -d AndroidRuntime:E '*:S' | tail -60 | tee out/crash.txt
+adb logcat -d | grep -iE 'com.dz.market.* (has died|exited)|Killing .*com.dz.market|Render process|lowmemorykiller.*(dz.market|webview)|Fatal signal|ANR in com.dz' | tail -25 | sed 's/^/CRASHINFO /'
 adb exec-out run-as com.dz.market tar cf - files/shots > out/shots.tar
 tar xf out/shots.tar -C out || true
 # زمن الفتح البارد على المحاكي (نسخة debug، فالهاتف الحقيقي أسرع عادة)
