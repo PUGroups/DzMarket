@@ -7,6 +7,11 @@ adb shell settings put global hide_error_dialogs 1
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w com.dz.market.test/androidx.test.runner.AndroidJUnitRunner | tee out/result.txt
+# خدمات Google في المحاكي تموت أحياناً فيغلق أندرويد كل تطبيق متصل بها: نعيد مرة واحدة لهذا السبب وحده
+if ! grep -q "^OK (" out/result.txt && adb shell dumpsys activity exit-info com.dz.market | grep -q "DEPENDENCY DIED"; then
+  echo "DZTEST RETRY emulator Google services died"; adb shell pm clear com.dz.market; adb install -r -g app/build/outputs/apk/debug/app-debug.apk; sleep 20; adb logcat -c
+  adb shell am instrument -w com.dz.market.test/androidx.test.runner.AndroidJUnitRunner | tee out/result.txt
+fi
 adb logcat -d -s DZTEST:* | tee out/live.txt
 adb logcat -d AndroidRuntime:E '*:S' | tail -60 | tee out/crash.txt
 adb logcat -d | grep -iE 'com.dz.market.* (has died|exited)|Killing .*com.dz.market|Render process|lowmemorykiller.*(dz.market|webview)|Fatal signal|ANR in com.dz' | tail -25 | sed 's/^/CRASHINFO /'
