@@ -43,8 +43,9 @@ class DeviceTest {
     private val shots = File(ctx.filesDir, "shots").apply { mkdirs() }
 
     private fun save(name: String, b: Bitmap) = File(shots, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    // NO_LOCALIZED_COLLATORS: دونه يكتب هذا الاتصال لغته في القاعدة فيقفلها على التطبيق (SQLITE_BUSY)
     private fun <T> db(block: (SQLiteDatabase) -> T): T =
-        SQLiteDatabase.openDatabase(ctx.getDatabasePath("dz_market.db").path, null, SQLiteDatabase.OPEN_READWRITE).use(block)
+        SQLiteDatabase.openDatabase(ctx.getDatabasePath("dz_market.db").path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING).use(block)
     private fun SQLiteDatabase.rows(sql: String): List<List<String?>> = rawQuery(sql, null).use { c -> buildList { while (c.moveToNext()) add((0 until c.columnCount).map { c.getString(it) }) } }
 
     @Test fun t1_keystoreRoundTrip() = runBlocking {
