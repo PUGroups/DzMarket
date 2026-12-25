@@ -44,9 +44,10 @@ object PriceCardExtractor {
             (listOfNotNull(c.takeIf { it.`is`("a[href]") }) + c.select("a[href]"))
                 .map { it.absUrl("href").substringBefore('#') to it.text().trim() }.filter { (u, t) -> u.isNotEmpty() && looksLikeTitle(t) && t !in repeated }
         }
-        val section = named.flatMap { l -> l.mapNotNull { sectionOf(it.first) }.toSet() }.groupingBy { it }.eachCount().filterValues { it >= 3 && it * 10 >= cards.size * 5 }.keys
+        val few = (cards.size - 1).coerceIn(2, 3)
+        val section = named.flatMap { l -> l.mapNotNull { sectionOf(it.first) }.toSet() }.groupingBy { it }.eachCount().filterValues { it >= few && it * 10 >= cards.size * 5 }.keys
             .map { sec -> sec to named.flatMap { l -> l.map { it.first }.filter { sectionOf(it) == sec } }.toSet().size }
-            .filter { it.second >= 3 }.maxWithOrNull(compareBy({ !otherSection.containsMatchIn(it.first) }, { it.second }))?.first
+            .filter { it.second >= few }.maxWithOrNull(compareBy({ !otherSection.containsMatchIn(it.first) }, { it.second }))?.first
         // سلة المشتريات ومرشّح الأسعار يكتبان المبلغ بعنصر مختلف عن بطاقات المنتجات
         val marks = groups.values.map { signature(it.first()) }
         val mark = marks.groupingBy { it }.eachCount().filterValues { it >= 3 && it * 10 >= marks.size * 6 }.maxByOrNull { it.value }?.key

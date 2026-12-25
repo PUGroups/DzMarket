@@ -86,7 +86,7 @@ class DataQualityTest {
 
     @Test fun twoCardsWithCategoryLabelAndQueryLinks() { // hardsoft.dz
         fun c(id: Int) = """<div><h2><a href="categorie.php?id=19">Carte Graphique (GPU)</a></h2><h3><a href="produit.php?id=$id">GIGABYTE RX $id</a></h3><p>${id}000.00 DA</p></div>"""
-        val l = ListingExtractor.extract("<h1>&gt; Carte Graphique (GPU)</h1><div>" + c(145) + c(275) + "</div><div><p>Votre Panier</p><b>0 DA</b></div>", "https://h.dz/categorie.php?id=19").listings
+        val l = ListingExtractor.extract("<h1>&gt; Carte Graphique (GPU)</h1><div>" + c(145) + c(275) + "</div><div><p>Liste de vos articles</p><b>1 DA</b></div>", "https://h.dz/categorie.php?id=19").listings
         assertEquals(listOf("GIGABYTE RX 145" to "https://h.dz/produit.php?id=145", "GIGABYTE RX 275" to "https://h.dz/produit.php?id=275"), l.map { it.title to it.url })
     }
 
