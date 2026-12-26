@@ -3,7 +3,7 @@
 import re, sys, time, html, urllib.request, urllib.parse as up, urllib.robotparser as rp
 UA = "DZMarketIntelligence/1.0 (personal market research app)"
 LEGAL = re.compile(r"condition|cgv|cgu|mentions|legal|terms|شروط", re.I)
-RULE = re.compile(r"robot|scrap|crawl|extraction|extraire|automati[sq]|aspir(er|ation) d|base de donn|reproduction|bots?\b|آلي", re.I)
+RULE = re.compile(r"robot|scrap|crawl|extraction|extraire|automati[sq]|aspir(er|ation) d|base de donn|reprodu|représent|propriété intel|bots?\b|آلي", re.I)
 CAT = re.compile(r"categor|collection|rubrique|boutique|shop|/c/", re.I)
 PRICE = re.compile(r"\d[\d\s.,\u00a0\u202f]*(?:DA|DZD|د\.ج|دج)\b|(?:DA|DZD|د\.ج|دج)[\s\u00a0]*\d", re.I)
 
@@ -15,7 +15,16 @@ def links(h, base):
     for m in re.finditer(r'(?is)<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', h):
         yield up.urljoin(base, html.unescape(m[1])).split("#")[0], text(m[2]).strip()[:40]
 
+def raw(arg):
+    """raw:رابط||تعبير: مقطع HTML حول كل تطابق، لمعرفة بنية صفحة قبل كتابة قارئها."""
+    u, pat = arg[4:].split("||", 1); time.sleep(2); _, _, h = get(u); print("RAW", u, len(h))
+    for m in list(re.finditer(pat, h))[:4]: print("   >", re.sub(r"\s+", " ", h[max(0, m.start() - 500):m.end() + 900]))
+
 for site in sys.argv[1:]:
+    if site.startswith("raw:"):
+        try: raw(site)
+        except Exception as e: print("ERROR", type(e).__name__, e)
+        continue
     print(f"\n===== {site}")
     try:
         rob = rp.RobotFileParser()
@@ -40,5 +49,5 @@ for site in sys.argv[1:]:
             except Exception as e: print("  ", u, e); continue
             lt = text(lh); print("  ", s, u, "chars", len(lt))
             for x in re.split(r"(?<=[.;!?])\s", lt):
-                if RULE.search(x): print("     *", x[:300])
+                if RULE.search(x): print("     *", x[-700:])
     except Exception as e: print("ERROR", type(e).__name__, e)
