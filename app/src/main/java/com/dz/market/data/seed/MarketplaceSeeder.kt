@@ -129,7 +129,6 @@ class MarketplaceSeeder @Inject constructor(
         MonitoredSourceEntity(sourceId = "websoog_catalog", name = "Websoog · Catalogue", url = "https://www.websoog.com/fr/2-accueil", marketplaceId = "websoog"),
         MonitoredSourceEntity(sourceId = "siri_home", name = "Siri Shopping · Électroménager", url = "https://siri-shopping.com/4-electromenager", marketplaceId = "siri"),
         MonitoredSourceEntity(sourceId = "siri_fridges", name = "Siri Shopping · Réfrigérateurs", url = "https://siri-shopping.com/13-refrigerateurs", marketplaceId = "siri"),
-        MonitoredSourceEntity(sourceId = "siri_tv", name = "Siri Shopping · Smart TV", url = "https://siri-shopping.com/109-smart-tv", marketplaceId = "siri"),
         MonitoredSourceEntity(sourceId = "siri_washers", name = "Siri Shopping · Machines à laver", url = "https://siri-shopping.com/112-machine-a-laver-hublot", marketplaceId = "siri"),
         MonitoredSourceEntity(sourceId = "click_cpu", name = "Click Informatique · Processeurs", url = "https://click-dz.com/categorie-produit/composants/processeur/", marketplaceId = "click_dz"),
         MonitoredSourceEntity(sourceId = "click_gpu", name = "Click Informatique · Cartes graphiques", url = "https://click-dz.com/categorie-produit/composants/carte-graphique/", marketplaceId = "click_dz"),

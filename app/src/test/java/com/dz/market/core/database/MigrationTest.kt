@@ -163,7 +163,7 @@ class MigrationTest {
         assertEquals(41, all.size)
         assertEquals("MANUAL_ONLY" to SiteReview.TERMS_FORBID, all.getValue("ouedkniss").let { it.policy to it.review })
         val on = d.enabledSources().map { it.sourceId }
-        assertTrue("dlaladz_browse" !in on && "websoog_offers" in on && "proxima_phones" in on && "proxima_home" !in on && "homecenter_home" in on && "itch_assets" in on)
+        assertTrue("dlaladz_browse" !in on && "websoog_offers" !in on && "websoog_catalog" in on && "click_cpu" in on && "proxima_phones" in on && "proxima_home" !in on && "homecenter_home" in on && "itch_assets" in on)
         assertTrue(on.none { it.startsWith("ouedkniss") || it.startsWith("kloufi") || it.startsWith("jumia") || it.startsWith("batolis") || it.startsWith("gumroad") || it.startsWith("appsumo") })
         db.close()
     }
