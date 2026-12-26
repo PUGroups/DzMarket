@@ -42,7 +42,8 @@ class CalculatorViewModelTest {
 
         assertNull(DecimalInput.rateE4("0"))
         // نافذة الأسعار: السكوار لا يختلط بالبنك
-        RatesViewModel(ExchangeRateRepository(db.exchangeRateDao())).save(mapOf((AppCurrency.EUR to RateType.PARALLEL) to DecimalInput.rateE4("278")!!, (AppCurrency.EUR to RateType.OFFICIAL) to DecimalInput.rateE4("150,5")!!))
+        val repo = ExchangeRateRepository(db.exchangeRateDao())
+        repo.add(AppCurrency.EUR, RateType.PARALLEL, DecimalInput.rateE4("278")!!); repo.add(AppCurrency.EUR, RateType.OFFICIAL, DecimalInput.rateE4("150,5")!!)
         // نُبقي المراقبة نشطة كما تفعل الشاشة، لأن الحفظ يقرأ آخر نتيجة معروضة
         val screen = CoroutineScope(Dispatchers.Default).launch { vm.outcomes.collect {} }
         until { vm.outcomes.first { it[ProductKind.PHYSICAL] is CalcOutcome.Physical } }

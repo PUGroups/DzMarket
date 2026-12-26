@@ -271,7 +271,7 @@
     <string name="calc_delete">حذف</string>
     <string name="calc_delete_title">حذف هذا الحساب؟</string>
     <string name="calc_saved_rates_note">النتيجة المحفوظة تبقى بأسعار صرف يوم الحفظ. عند فتحها تُحسب من جديد بآخر أسعارك.</string>
-    <string name="rate_note">أدخل الأسعار بنفسك: التطبيق لا يفترض أي سعر. كل سعر جديد يُضاف إلى السجل.</string>
+    <string name="rate_note">لا توجد أسعار بعد. حدّثها من أوراس أو أدخلها بنفسك.</string>
     <string name="rate_invalid">أدخل سعراً أكبر من 0، مثال: 150.25</string>
     <string name="rate_history">السجل</string>
     <string name="rate_unset">غير مُدخل</string>
@@ -509,7 +509,12 @@
     <string name="src_try_load">تعذّر التحميل (%1$s).</string>
     <string name="rates_edit">تعديل الأسعار</string>
     <string name="rates_edit_title">أسعار السكوار والبنك</string>
-    <string name="rates_edit_note">سعر اليورو أو الدولار الواحد بالدينار. اترك ما لا تعرفه فارغاً. كل تعديل يبقى في السجل.</string>
+    <string name="rates_edit_note">سعر اليورو أو الدولار الواحد بالدينار. كتابة سعر بيدك توقف التحديث التلقائي. كل تعديل يبقى في السجل.</string>
     <string name="rates_gap">%1$s: السكوار %2$s مقارنة بالبنك</string>
     <string name="rates_date">أقدم سعر أُدخل بتاريخ %1$s</string>
+    <string name="rates_source">المصدر: أوراس (awras.com) · %1$s</string>
+    <string name="rates_update">حدّث من أوراس</string>
+    <string name="rates_updating">جارٍ التحديث…</string>
+    <string name="rates_failed">تعذّرت قراءة الأسعار، وبقيت السابقة كما هي.</string>
+    <string name="rates_auto">تحديث تلقائي من أوراس</string>
 </resources>

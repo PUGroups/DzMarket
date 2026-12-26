@@ -39,6 +39,10 @@ class MarketplaceSeeder @Inject constructor(
         Entry("tiza", "Tiza Informatique", "https://www.tiza-informatique.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("ho_para", "H&O Parapharmacie", "https://ho-parapharmacie.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("mcs_para", "Parapharmacie MCS", "https://parapharmaciemcs.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("siri", "Siri Shopping", "https://siri-shopping.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("click_dz", "Click Informatique", "https://click-dz.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("casa_dz", "La Casa d'Algérie", "https://casadalgerie.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
+        Entry("hoco_dz", "Hoco Algérie", "https://www.hoco-algerie.com/", ProductKind.PHYSICAL, "AUTO_PROBE"),
         Entry("prixalgerie", "PrixAlgerie", "https://prixalgerie.com/", ProductKind.PHYSICAL, "MANUAL_ONLY"),
         Entry("fresh_skin_aura", "Fresh Skin Aura", "https://freshskinaura.dz/", ProductKind.PHYSICAL, "MANUAL_ONLY"),
 
@@ -68,13 +72,13 @@ class MarketplaceSeeder @Inject constructor(
     /**
      * مراجعة فعلية لبيانات المواقع وشروطها (REVIEW_DATE؛ التفاصيل والمصادر في docs/SITES.md):
      * Ouedkniss: المادة 9 من الشروط تمنع أي استخراج دون إذن كتابي. Kloufi: القسمان 8 و13 يمنعان الاستخراج الآلي.
-     * Dlaladz: إعلانات حقيقية، لكن المادة 5 من شروطه (dlaladz.com/terms) تمنع الأدوات الآلية. Websoog: متجر حقيقي يعمل بـ JavaScript.
+     * Dlaladz: إعلانات حقيقية، لكن المادة 5 من شروطه (dlaladz.com/terms) تمنع الأدوات الآلية. Websoog: متجر حقيقي؛ كتالوجه العادي فيه روابط وصور.
      * Jumia: غادرت الجزائر في فبراير 2026. Batolis: صفحة خادم فارغة. Bazaria: صفحة تعريف بلا إعلانات.
      * Alger Bazar: هواتف 2019-2021 بصورة مكيّف لكل المنتجات، ونص يقول إن المتجر في تولوز. HomeCenter: لا يستجيب.
      */
     private val reviews = listOf(
         Review("ouedkniss", "MANUAL_ONLY", SiteReview.TERMS_FORBID), Review("kloufi", "MANUAL_ONLY", SiteReview.TERMS_FORBID),
-        Review("dlaladz", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW), Review("websoog", "AUTO_PROBE", SiteReview.REAL_UNMATCHED, SECOND_REVIEW),
+        Review("dlaladz", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW), Review("websoog", "AUTO_PROBE", SiteReview.REAL_DATA, THIRD_REVIEW),
         Review("jumia_dz", "MANUAL_ONLY", SiteReview.CLOSED), Review("batolis", "MANUAL_ONLY", SiteReview.NO_LISTINGS),
         Review("bazaria", "MANUAL_ONLY", SiteReview.NO_LISTINGS), Review("alger_bazar", "MANUAL_ONLY", SiteReview.SUSPICIOUS),
         Review("homecenter", "AUTO_PROBE", SiteReview.UNREACHABLE),
@@ -86,6 +90,8 @@ class MarketplaceSeeder @Inject constructor(
         Review("tiza", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
         Review("ho_para", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
         Review("mcs_para", "AUTO_PROBE", SiteReview.REAL_DATA, SECOND_REVIEW),
+        Review("siri", "AUTO_PROBE", SiteReview.REAL_DATA, THIRD_REVIEW), Review("click_dz", "AUTO_PROBE", SiteReview.REAL_DATA, THIRD_REVIEW),
+        Review("casa_dz", "AUTO_PROBE", SiteReview.REAL_DATA, THIRD_REVIEW), Review("hoco_dz", "AUTO_PROBE", SiteReview.REAL_DATA, THIRD_REVIEW),
         Review("prixalgerie", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW), Review("fresh_skin_aura", "MANUAL_ONLY", SiteReview.TERMS_FORBID, SECOND_REVIEW),
         // المواقع الرقمية: الشروط تمنع الاستخراج الآلي في كلها ما عدا itch.io (docs/SITES.md)
         Review("codecanyon", "API_KEY_REQUIRED", SiteReview.API_ONLY), Review("themeforest", "API_KEY_REQUIRED", SiteReview.API_ONLY),
@@ -120,7 +126,19 @@ class MarketplaceSeeder @Inject constructor(
         MonitoredSourceEntity(sourceId = "ho_para_shop", name = "H&O Parapharmacie · Boutique", url = "https://ho-parapharmacie.com/shop/", marketplaceId = "ho_para"),
         MonitoredSourceEntity(sourceId = "mcs_para_face", name = "Parapharmacie MCS · Visage", url = "https://parapharmaciemcs.com/collections/soins-visage", marketplaceId = "mcs_para"),
         MonitoredSourceEntity(sourceId = "mcs_para_cerave", name = "Parapharmacie MCS · CeraVe", url = "https://parapharmaciemcs.com/collections/cerave", marketplaceId = "mcs_para"),
-        MonitoredSourceEntity(sourceId = "websoog_offers", name = "Websoog", url = "https://www.websoog.com/websoog-app/?lang=fr#/offers", marketplaceId = "websoog", renderJs = true),
+        MonitoredSourceEntity(sourceId = "websoog_catalog", name = "Websoog · Catalogue", url = "https://www.websoog.com/fr/2-accueil", marketplaceId = "websoog"),
+        MonitoredSourceEntity(sourceId = "siri_home", name = "Siri Shopping · Électroménager", url = "https://siri-shopping.com/4-electromenager", marketplaceId = "siri"),
+        MonitoredSourceEntity(sourceId = "siri_fridges", name = "Siri Shopping · Réfrigérateurs", url = "https://siri-shopping.com/13-refrigerateurs", marketplaceId = "siri"),
+        MonitoredSourceEntity(sourceId = "siri_tv", name = "Siri Shopping · Smart TV", url = "https://siri-shopping.com/109-smart-tv", marketplaceId = "siri"),
+        MonitoredSourceEntity(sourceId = "siri_washers", name = "Siri Shopping · Machines à laver", url = "https://siri-shopping.com/112-machine-a-laver-hublot", marketplaceId = "siri"),
+        MonitoredSourceEntity(sourceId = "click_cpu", name = "Click Informatique · Processeurs", url = "https://click-dz.com/categorie-produit/composants/processeur/", marketplaceId = "click_dz"),
+        MonitoredSourceEntity(sourceId = "click_gpu", name = "Click Informatique · Cartes graphiques", url = "https://click-dz.com/categorie-produit/composants/carte-graphique/", marketplaceId = "click_dz"),
+        MonitoredSourceEntity(sourceId = "click_laptops", name = "Click Informatique · PC portables", url = "https://click-dz.com/categorie-produit/ordinateurs/pc-portable/", marketplaceId = "click_dz"),
+        MonitoredSourceEntity(sourceId = "casa_coffee", name = "La Casa d'Algérie · Machines à café", url = "https://casadalgerie.com/categorie-produit/electromenager/cafetiere/", marketplaceId = "casa_dz"),
+        MonitoredSourceEntity(sourceId = "casa_vacuum", name = "La Casa d'Algérie · Aspirateurs", url = "https://casadalgerie.com/categorie-produit/electromenager/aspirateur/", marketplaceId = "casa_dz"),
+        MonitoredSourceEntity(sourceId = "casa_fryers", name = "La Casa d'Algérie · Air fryers", url = "https://casadalgerie.com/categorie-produit/electromenager/friteuse/", marketplaceId = "casa_dz"),
+        MonitoredSourceEntity(sourceId = "hoco_chargers", name = "Hoco Algérie · Chargeurs", url = "https://www.hoco-algerie.com/categorie-produit/chargeurs/", marketplaceId = "hoco_dz"),
+        MonitoredSourceEntity(sourceId = "hoco_cables", name = "Hoco Algérie · Câbles", url = "https://www.hoco-algerie.com/categorie-produit/cables/", marketplaceId = "hoco_dz"),
         MonitoredSourceEntity(sourceId = "itch_assets", name = "itch.io", url = "https://itch.io/game-assets", marketplaceId = "itch_io")
     )
 
@@ -142,15 +160,17 @@ class MarketplaceSeeder @Inject constructor(
                 SiteReview.REAL_DATA, SiteReview.REAL_UNMATCHED -> monitor.disable("${r.id}_home")
                 else -> monitor.disableAllOf(r.id)
             }
+            if (r.id == "websoog") monitor.disable("websoog_offers") // صفحة تطبيقه بلا روابط؛ الكتالوج العادي حلّ محلها
             listingPages.filter { it.marketplaceId == r.id }.forEach { monitor.insertSourceIfAbsent(it) }
         }
         return added
     }
 
     companion object {
-        /** المادة 12 من شروط Proxima تمنع إعادة عرض عناصر الموقع: الاسم والسعر والرابط فقط. بقية المتاجر: الصورة تُعرض من رابطها عند المتجر. */
-        val FACTS_ONLY = setOf("proxima")
+        /** المادة 12 من شروط Proxima تمنع إعادة عرض عناصر الموقع، وHoco تنص على حماية نصوصه وصوره: الاسم والسعر والرابط فقط. بقية المتاجر: الصورة تُعرض من رابطها عند المتجر. */
+        val FACTS_ONLY = setOf("proxima", "hoco_dz")
         private const val REVIEW_DATE = 1_798_070_400_000L // 2026-12-24 UTC
         private const val SECOND_REVIEW = 1_798_156_800_000L // 2026-12-25 UTC
+        private const val THIRD_REVIEW = 1_798_243_200_000L // 2026-12-26 UTC
     }
 }

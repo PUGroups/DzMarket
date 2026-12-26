@@ -71,7 +71,7 @@ class DeviceTest {
 
     /** المواقع المفعّلة تُفحص عند أول تشغيل. نسجّل ما استُخرج فعلاً ولا نفشل إن كان موقع خارجي معطلاً. */
     @Test fun t3_liveSources() {
-        val end = System.currentTimeMillis() + 9 * 60_000
+        val end = System.currentTimeMillis() + 14 * 60_000
         while (System.currentTimeMillis() < end && runCatching { db { it.rows("SELECT 1 FROM monitored_sources WHERE enabled=1 AND lastCheckedAt IS NULL").isEmpty() && it.rows("SELECT 1 FROM monitored_sources").isNotEmpty() } }.getOrDefault(false).not()) Thread.sleep(3_000)
         db { d ->
             fun dump(tag: String, sql: String) = d.rows(sql).forEach { Log.i("DZTEST", "$tag | " + it.joinToString(" | ")) }
@@ -79,6 +79,7 @@ class DeviceTest {
             dump("OBS", "SELECT sourceId, total, trusted, sampled, confirmed, verdict, heading, distribution FROM source_observations")
             dump("EVENT", "SELECT sourceId, type, severity, message FROM source_change_events")
             dump("LISTING", "SELECT sourceId, priceMinor, currency, quality, title, url FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings) WHERE n<=3 OR length(title)<14")
+            dump("RATES", "SELECT currency, type, dzdPerUnitE4 FROM exchange_rates ORDER BY id")
             dump("IMAGES", "SELECT sourceId, count(*), count(imageUrl) FROM discovered_listings GROUP BY sourceId")
             // هل تُفتح الصور فعلاً؟ صورتان من كل مصدر
             d.rows("SELECT sourceId, imageUrl FROM (SELECT *, row_number() OVER (PARTITION BY sourceId ORDER BY id) n FROM discovered_listings WHERE imageUrl IS NOT NULL) WHERE n<=2").forEach { (s, u) ->
@@ -115,12 +116,15 @@ class DeviceTest {
                 }
                 if (d == Dest.Discovery) Thread.sleep(5_000)
                 shot(base + i + 2, d.route); unlabeled(d.route)
-                if (d == Dest.Dashboard && base == 0) { // أسعار السكوار والبنك: تُكتب من الواجهة وتصل إلى القاعدة
+                if (d == Dest.Dashboard && base == 0) {
+                    rule.onNodeWithText(ar.getString(R.string.rates_update)).performClick()
+                    rule.waitUntil(60_000) { rule.onAllNodesWithText(ar.getString(R.string.rates_update)).fetchSemanticsNodes().isNotEmpty() }; Thread.sleep(500); shot(base + 29, "rates_auto")
+                    // أسعار السكوار والبنك: تُكتب من الواجهة وتصل إلى القاعدة
                     rule.onNodeWithText(ar.getString(R.string.rates_edit)).performClick(); rule.waitForIdle()
                     listOf("278", "150", "254", "140,2").forEachIndexed { n, v -> rule.onAllNodes(hasSetTextAction())[n].performScrollTo().performTextReplacement(v) }
                     shot(base + 27, "edit_rates"); unlabeled("edit_rates")
                     rule.onNodeWithText(ar.getString(R.string.save)).performClick(); rule.waitForIdle(); shot(base + 28, "rates")
-                    assertEquals(listOf("EUR:OFFICIAL:1500000", "EUR:PARALLEL:2780000", "USD:OFFICIAL:1402000", "USD:PARALLEL:2540000"), db { it.rows("SELECT currency||':'||type||':'||dzdPerUnitE4 FROM exchange_rates ORDER BY 1").map { r -> r[0] } })
+                    assertEquals(listOf("EUR:OFFICIAL:1500000", "EUR:PARALLEL:2780000", "USD:OFFICIAL:1402000", "USD:PARALLEL:2540000"), db { it.rows("SELECT currency||':'||type||':'||dzdPerUnitE4 FROM exchange_rates WHERE id IN (SELECT max(id) FROM exchange_rates GROUP BY currency, type) ORDER BY 1").map { r -> r[0] } })
                 }
                 if (d == Dest.Calculator) { rule.onNodeWithText(ar.getString(R.string.calc_save)).performScrollTo(); shot(base + 20, "calculator_result") }
                 if (d == Dest.Suppliers) { rule.onAllNodesWithText(ar.getString(R.string.sup_compare)).onFirst().performClick(); shot(base + 21, "offers") }

@@ -160,7 +160,7 @@ class MigrationTest {
         val seeder = MarketplaceSeeder(m, d)
         assertTrue(seeder.seed()); assertFalse(seeder.seed())
         val all = m.all().associateBy { it.id }
-        assertEquals(37, all.size)
+        assertEquals(41, all.size)
         assertEquals("MANUAL_ONLY" to SiteReview.TERMS_FORBID, all.getValue("ouedkniss").let { it.policy to it.review })
         val on = d.enabledSources().map { it.sourceId }
         assertTrue("dlaladz_browse" !in on && "websoog_offers" in on && "proxima_phones" in on && "proxima_home" !in on && "homecenter_home" in on && "itch_assets" in on)

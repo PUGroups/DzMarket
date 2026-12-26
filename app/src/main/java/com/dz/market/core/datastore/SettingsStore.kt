@@ -26,6 +26,9 @@ data class AppSettings(
     val aiProvider: AiProvider = AiProvider.ANTHROPIC, val aiUrl: String = AiProvider.ANTHROPIC.defaultUrl, val aiModel: String = AiProvider.ANTHROPIC.defaultModel
 )
 
+/** auto: null = لم يختر المستخدم بعد. publishedAt: وقت نشر آخر أسعار جُلبت، 0 إن كانت الأسعار من إدخاله. */
+data class RatesState(val auto: Boolean? = null, val publishedAt: Long = 0)
+
 private val Context.store by preferencesDataStore("settings")
 
 @Singleton
@@ -33,6 +36,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val ctx: Con
     private object K {
         val theme = stringPreferencesKey("theme"); val wifi = booleanPreferencesKey("wifi_only"); val hours = intPreferencesKey("check_hours")
         val alert = intPreferencesKey("alert_percent"); val provider = stringPreferencesKey("ai_provider"); val url = stringPreferencesKey("ai_url"); val model = stringPreferencesKey("ai_model")
+        val ratesAuto = booleanPreferencesKey("rates_auto"); val ratesAt = longPreferencesKey("rates_published_at")
     }
 
     val flow: Flow<AppSettings> = ctx.store.data.map { p ->
@@ -44,6 +48,9 @@ class SettingsStore @Inject constructor(@ApplicationContext private val ctx: Con
             aiProvider = provider, aiUrl = p[K.url] ?: provider.defaultUrl, aiModel = p[K.model] ?: provider.defaultModel
         )
     }
+
+    val rates: Flow<RatesState> = ctx.store.data.map { p -> RatesState(p[K.ratesAuto], p[K.ratesAt] ?: 0) }
+    suspend fun saveRates(r: RatesState) { ctx.store.edit { p -> r.auto?.let { p[K.ratesAuto] = it }; p[K.ratesAt] = r.publishedAt } }
 
     suspend fun current() = flow.first()
 

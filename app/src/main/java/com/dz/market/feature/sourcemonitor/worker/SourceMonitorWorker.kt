@@ -7,6 +7,7 @@ import com.dz.market.core.database.MarketplaceDao
 import com.dz.market.core.datastore.AppSettings
 import com.dz.market.core.notifications.MarketAlerts
 import com.dz.market.data.repository.DiscoveryRepository
+import com.dz.market.data.repository.RatesUpdater
 import com.dz.market.domain.extraction.*
 import com.dz.market.domain.quality.*
 import com.dz.market.feature.sourcemonitor.data.*
@@ -14,7 +15,11 @@ import com.dz.market.feature.sourcemonitor.domain.*
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.concurrent.TimeUnit
@@ -24,7 +29,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class SourceMonitorWorker @AssistedInject constructor(
     @Assisted ctx: Context, @Assisted params: WorkerParameters,
     private val dao: SourceMonitorDao, private val fetcher: SourceFetcher, private val discovery: DiscoveryRepository,
-    private val markets: MarketplaceDao, private val alerts: MarketAlerts
+    private val markets: MarketplaceDao, private val alerts: MarketAlerts, private val rates: RatesUpdater
 ) : CoroutineWorker(ctx, params) {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -32,14 +37,25 @@ class SourceMonitorWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val only = inputData.getString("sourceId")
         val manual = inputData.getBoolean("manual", false)
+        if (only == null) try { if (rates.enabled()) rates.update() } catch (e: CancellationException) { throw e } catch (e: Exception) { /* الأسعار لا توقف الفحص */ }
         val sources = dao.enabledSources().filter { only == null || it.sourceId == only }
             // المصدر الموقوف لا يُفحص تلقائياً حتى يطّلع المستخدم على التغيير الحرج؛ الفحص اليدوي متاح دائماً
             .filter { manual || dao.openCriticalCount(it.sourceId) == 0 }
             // الفترة الدنيا لكل مصدر (بهامش ساعة لأن أندرويد لا يضمن المواعيد)، ودقيقة على الأقل بين الفحوص اليدوية
-            .filter { s -> (System.currentTimeMillis() - (s.lastCheckedAt ?: 0)) >= if (manual) 60_000L else (s.intervalHours - 1) * 3_600_000L }
-        for ((i, s) in sources.withIndex()) {
-            if (i > 0) delay(2_000) // مهلة بين الطلبات احتراماً للمواقع
-            try { check(s) } catch (e: CancellationException) { throw e } catch (e: Exception) { /* مصدر واحد لا يوقف البقية */ }
+            // إن أوقف أندرويد الفحص (حد 10 دقائق) وأعاده، نكمل الباقي ولا نبدأ من جديد
+            .filter { s -> (System.currentTimeMillis() - (s.lastCheckedAt ?: 0)) >= if (manual && runAttemptCount == 0) 60_000L else (s.intervalHours - 1) * 3_600_000L }
+            .sortedBy { it.lastCheckedAt ?: 0 }
+        // ثلاثة مواقع مختلفة معاً، أما صفحات الموقع الواحد فبالتتابع وبمهلة احتراماً له
+        val gate = Semaphore(3)
+        coroutineScope {
+            for (pages in sources.groupBy { SourceFetcher.host(it.url) }.values) launch {
+                gate.withPermit {
+                    for ((i, s) in pages.withIndex()) {
+                        if (i > 0) delay(2_000)
+                        try { check(s) } catch (e: CancellationException) { throw e } catch (e: Exception) { /* مصدر واحد لا يوقف البقية */ }
+                    }
+                }
+            }
         }
         return Result.success()
     }

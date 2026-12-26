@@ -271,7 +271,7 @@
     <string name="calc_delete">Supprimer</string>
     <string name="calc_delete_title">Supprimer ce calcul ?</string>
     <string name="calc_saved_rates_note">Le résultat enregistré garde les taux du jour. À l\'ouverture, il est recalculé avec vos derniers taux.</string>
-    <string name="rate_note">Saisissez les taux vous-même : l\'application n\'en suppose aucun. Chaque taux s\'ajoute à l\'historique.</string>
+    <string name="rate_note">Aucun taux. Mettez à jour depuis Awras ou saisissez les vôtres.</string>
     <string name="rate_invalid">Saisissez un taux supérieur à 0, par ex. 150.25</string>
     <string name="rate_history">Historique</string>
     <string name="rate_unset">Non défini</string>
@@ -509,7 +509,12 @@
     <string name="src_try_load">Chargement impossible (%1$s).</string>
     <string name="rates_edit">Modifier les taux</string>
     <string name="rates_edit_title">Taux du Square et de la banque</string>
-    <string name="rates_edit_note">Prix d\'un euro ou d\'un dollar en dinars. Laissez vide un taux inconnu. Chaque changement reste dans l\'historique.</string>
+    <string name="rates_edit_note">Prix d\'un euro ou d\'un dollar en dinars. Saisir un taux arrête la mise à jour automatique. Chaque changement reste dans l\'historique.</string>
     <string name="rates_gap">%1$s : Square %2$s par rapport à la banque</string>
     <string name="rates_date">Taux le plus ancien saisi le %1$s</string>
+    <string name="rates_source">Source : Awras (awras.com) · %1$s</string>
+    <string name="rates_update">Mettre à jour depuis Awras</string>
+    <string name="rates_updating">Mise à jour…</string>
+    <string name="rates_failed">Lecture des taux impossible. Les précédents sont inchangés.</string>
+    <string name="rates_auto">Mise à jour automatique depuis Awras</string>
 </resources>

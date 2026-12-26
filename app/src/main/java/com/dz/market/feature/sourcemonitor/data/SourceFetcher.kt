@@ -89,7 +89,7 @@ class SourceFetcher @Inject constructor(
     companion object {
         // User-Agent صريح يعرّف التطبيق (بدون انتحال متصفح)
         const val USER_AGENT = "DZMarketIntelligence/1.0 (personal market research app)"
-        private fun host(url: String) = runCatching { URI(url).host?.lowercase()?.removePrefix("www.") }.getOrNull()
+        fun host(url: String) = runCatching { URI(url).host?.lowercase()?.removePrefix("www.") }.getOrNull()
         fun sameSite(a: String, b: String) = host(a) != null && host(a) == host(b)
         fun sameFamily(item: String, page: String) = sameSite(item, page) || host(page)?.let { host(item)?.endsWith(".$it") } == true
     }

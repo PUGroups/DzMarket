@@ -271,7 +271,7 @@
     <string name="calc_delete">Delete</string>
     <string name="calc_delete_title">Delete this calculation?</string>
     <string name="calc_saved_rates_note">Saved results keep the exchange rates of that day. Opening one recalculates it with your latest rates.</string>
-    <string name="rate_note">Enter the rates yourself: the app never assumes one. Each new rate is added to the history.</string>
+    <string name="rate_note">No rate yet. Update from Awras or enter your own.</string>
     <string name="rate_invalid">Enter a rate above 0, for example 150.25</string>
     <string name="rate_history">History</string>
     <string name="rate_unset">Not set</string>
@@ -509,7 +509,12 @@
     <string name="src_try_load">Could not load (%1$s).</string>
     <string name="rates_edit">Edit rates</string>
     <string name="rates_edit_title">Square and bank rates</string>
-    <string name="rates_edit_note">Price of one euro or dollar in dinars. Leave a rate you do not know empty. Every change is kept in the history.</string>
+    <string name="rates_edit_note">Price of one euro or dollar in dinars. A rate you type stops the automatic update. Every change is kept in the history.</string>
     <string name="rates_gap">%1$s: Square is %2$s against the bank</string>
     <string name="rates_date">Oldest rate entered on %1$s</string>
+    <string name="rates_source">Source: Awras (awras.com) · %1$s</string>
+    <string name="rates_update">Update from Awras</string>
+    <string name="rates_updating">Updating…</string>
+    <string name="rates_failed">Could not read the rates. The previous ones are unchanged.</string>
+    <string name="rates_auto">Update automatically from Awras</string>
 </resources>
