@@ -16,8 +16,10 @@ android {
         minSdk = 24
         targetSdk = 35
         // في الإصدار الموقّع: رقم البناء، فيكون كل إصدار أحدث مما قبله
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 6
-        versionName = "0.9.2"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 7
+        versionName = "0.9.3"
+        // لغات التطبيق فقط، لا ترجمات المكتبات بعشرات اللغات
+        resourceConfigurations += listOf("en", "ar", "fr")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -52,7 +54,8 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
     lint { textReport = true }
-    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/*.version", "/META-INF/**/LICENSE*", "/kotlin/**", "/DebugProbesKt.bin", "/kotlin-tooling-metadata.json") }
+    dependenciesInfo { includeInApk = false }
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
@@ -65,7 +68,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
-    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.compose.icons.extended)
     implementation(libs.androidx.navigation.compose)
@@ -83,8 +85,6 @@ dependencies {
     implementation(libs.work.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.serialization)
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.datastore.preferences)

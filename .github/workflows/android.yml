@@ -1,11 +1,15 @@
 name: Android CI
 
 on:
+  # بطلب المالك: لا بناء مع كل commit. يدوياً من Actions ← Run workflow، أو مع وسم إصدار.
   push:
-    branches: [ main, master ]
     tags: [ 'v*' ]
-  pull_request:
   workflow_dispatch:
+    inputs:
+      debug:
+        description: 'ابنِ نسخة debug أيضاً (كبيرة، للتشخيص فقط)'
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -48,6 +52,7 @@ jobs:
 
   build-debug:
     name: Build debug APK
+    if: inputs.debug
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -70,7 +75,6 @@ jobs:
 
   build-release:
     name: Build signed release (APK + AAB)
-    if: github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -134,20 +138,20 @@ jobs:
           KEY_ALIAS: dzmarket
           KEY_PASSWORD: "c4facd8627985b5357d7f53dd75dda273057c975"
           VERSION_CODE: ${{ github.run_number }}
-        run: gradle assembleRelease bundleRelease --stacktrace
+        run: gradle assembleRelease ${{ startsWith(github.ref, 'refs/tags/v') && 'bundleRelease' || '' }} --stacktrace
       - name: Check that the signature has not changed
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee certs.txt
           grep -q "33dcc160834dfd609031b20b0dd7231773af40238e66b9abd0ed647d094ea6f5" certs.txt || { echo "::error::Release signature changed"; exit 1; }
           "$BT/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | head -1
+          ls -l app/build/outputs/apk/release/app-release.apk
+          echo "أكبر ما في الملف (مضغوطاً):"; unzip -v app/build/outputs/apk/release/app-release.apk | sort -k3 -rn | head -15
           mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/dz-market-${{ github.run_number }}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: dz-market-release
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
+          path: app/build/outputs/apk/release/*.apk
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2

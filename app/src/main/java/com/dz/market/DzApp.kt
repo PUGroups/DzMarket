@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import coil.disk.DiskCache
 import com.dz.market.core.datastore.SettingsStore
 import com.dz.market.data.seed.MarketplaceSeeder
 import com.dz.market.feature.sourcemonitor.data.SourceFetcher
@@ -29,7 +30,9 @@ class DzApp : Application(), Configuration.Provider, ImageLoaderFactory {
     @Inject lateinit var client: OkHttpClient
 
     /** صور المنتجات تُطلب بنفس هوية التطبيق الصريحة. */
-    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this).crossfade(true).okHttpClient {
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this).crossfade(true)
+        // الافتراضي حتى 250 م.ب؛ 30 تكفي الصور المصغّرة
+        .diskCache { DiskCache.Builder().directory(cacheDir.resolve("image_cache")).maxSizeBytes(30L * 1024 * 1024).build() }.okHttpClient {
         client.newBuilder().addInterceptor { c -> c.proceed(c.request().newBuilder().header("User-Agent", SourceFetcher.USER_AGENT).build()) }.build()
     }.build()
 

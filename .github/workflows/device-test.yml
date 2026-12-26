@@ -2,9 +2,6 @@ name: Device test (emulator)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths: [ 'app/src/androidTest/**', '.github/workflows/device-test.yml', '.github/device-test.sh' ]
 
 permissions:
   contents: read
