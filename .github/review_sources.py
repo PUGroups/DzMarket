@@ -1,6 +1,6 @@
 """مراجعة متجر قبل إضافته: robots.txt، مقاطع الشروط التي تخص الجمع الآلي، وروابط الأقسام وعدد الأسعار.
 طلبات قليلة ومتباعدة وبهوية التطبيق الصريحة. القرار النهائي بشري ويُكتب في docs/SITES.md."""
-import re, sys, time, html, urllib.request, urllib.parse as up, urllib.robotparser as rp
+import base64, gzip, re, sys, time, html, urllib.request, urllib.parse as up, urllib.robotparser as rp
 UA = "DZMarketIntelligence/1.0 (personal market research app)"
 LEGAL = re.compile(r"condition|cgv|cgu|mentions|legal|terms|شروط", re.I)
 RULE = re.compile(r"robot|scrap|crawl|extraction|extraire|automati[sq]|aspir(er|ation) d|base de donn|reprodu|représent|propriété intel|bots?\b|آلي", re.I)
@@ -20,7 +20,16 @@ def raw(arg):
     u, pat = arg[4:].split("||", 1); time.sleep(2); _, _, h = get(u); print("RAW", u, len(h))
     for m in list(re.finditer(pat, h))[:4]: print("   >", re.sub(r"\s+", " ", h[max(0, m.start() - 500):m.end() + 900]))
 
+def dump(u):
+    """dump:رابط: الصفحة مضغوطة في السجل لتجربة المستخرج عليها محلياً."""
+    time.sleep(2); _, _, h = get(u); b = base64.b64encode(gzip.compress(h.encode())).decode()
+    print("BEGIN_PAGE", u); [print(b[i:i + 4000]) for i in range(0, len(b), 4000)]; print("END_PAGE")
+
 for site in sys.argv[1:]:
+    if site.startswith("dump:"):
+        try: dump(site[5:])
+        except Exception as e: print("ERROR", type(e).__name__, e)
+        continue
     if site.startswith("raw:"):
         try: raw(site)
         except Exception as e: print("ERROR", type(e).__name__, e)
