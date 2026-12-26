@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
+        with: { gradle-version: "8.13" }
       - run: gradle testDebugUnitTest --stacktrace
       - name: Check that the exported Room schema is committed
         run: |
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
+        with: { gradle-version: "8.13" }
       # مفتاح debug ثابت بين البناءات: يسمح بتحديث التطبيق دون حذف النسخة السابقة وبياناتها
       - uses: actions/cache@v4
         with:
@@ -85,7 +85,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
+        with: { gradle-version: "8.13" }
       # توقيع ثابت بطلب مالك المشروع، والمستودع خاص. لا تغيّر هذا المفتاح أبداً: يرفض أندرويد التحديث بتوقيع مختلف.
       # إن جُعل المستودع عاماً فالمفتاح مكشوف: احذفه من هنا ومن التاريخ قبل ذلك.
       - name: Write the fixed release keystore
@@ -138,13 +138,18 @@ jobs:
           KEY_ALIAS: dzmarket
           KEY_PASSWORD: "c4facd8627985b5357d7f53dd75dda273057c975"
           VERSION_CODE: ${{ github.run_number }}
-        run: gradle assembleRelease ${{ startsWith(github.ref, 'refs/tags/v') && 'bundleRelease' || '' }} --stacktrace
+        run: gradle assembleRelease bundleRelease --stacktrace
       - name: Check that the signature has not changed
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee certs.txt
           grep -q "33dcc160834dfd609031b20b0dd7231773af40238e66b9abd0ed647d094ea6f5" certs.txt || { echo "::error::Release signature changed"; exit 1; }
-          "$BT/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | head -1
+          "$BT/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "^package|targetSdk"
+          # شروط Google Play: استهداف 36 على الأقل، ومكتبات بمحاذاة 16KB، وملف AAB بالتوقيع نفسه
+          "$BT/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -q "targetSdkVersion:'36'" || { echo "::error::targetSdk is not 36"; exit 1; }
+          python3 .github/check_16kb.py app/build/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | tr -d ':' | grep -qi "33dcc160834dfd609031b20b0dd7231773af40238e66b9abd0ed647d094ea6f5" || { echo "::error::AAB signature changed"; exit 1; }
+          mv app/build/outputs/bundle/release/app-release.aab "app/build/outputs/bundle/release/dz-market-play-${{ github.run_number }}.aab"
           ls -l app/build/outputs/apk/release/app-release.apk
           echo "أكبر ما في الملف (مضغوطاً):"; unzip -v app/build/outputs/apk/release/app-release.apk | sort -k3 -rn | head -15
           mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/dz-market-${{ github.run_number }}.apk"
@@ -152,6 +157,10 @@ jobs:
         with:
           name: dz-market-release
           path: app/build/outputs/apk/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dz-market-google-play-aab
+          path: app/build/outputs/bundle/release/*.aab
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2

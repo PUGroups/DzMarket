@@ -9,15 +9,15 @@ plugins {
 
 android {
     namespace = "com.dz.market"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.dz.market"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         // في الإصدار الموقّع: رقم البناء، فيكون كل إصدار أحدث مما قبله
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 7
-        versionName = "0.9.3"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 8
+        versionName = "0.9.4"
         // لغات التطبيق فقط، لا ترجمات المكتبات بعشرات اللغات
         resourceConfigurations += listOf("en", "ar", "fr")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -56,6 +56,8 @@ android {
     lint { textReport = true }
     packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/*.version", "/META-INF/**/LICENSE*", "/kotlin/**", "/DebugProbesKt.bin", "/kotlin-tooling-metadata.json") }
     dependenciesInfo { includeInApk = false }
+    // تغيير اللغة من إعدادات الهاتف يعمل دون تنزيل إضافي من Play
+    bundle { language { enableSplit = false } }
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }

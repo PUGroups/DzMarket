@@ -685,8 +685,10 @@ Provide `.github/workflows/android.yml`:
 - JDK 17, Gradle set up through `gradle/actions/setup-gradle` with an explicit Gradle version, so the build does not depend on a committed wrapper jar.
 - Job 1: unit tests and lint, with reports uploaded as artifacts.
 - Job 2: debug APK, only when asked for in the manual run.
-- Job 3: signed release APK (artifact `dz-market-release`), versionCode = run number; tags `v*` also build the AAB and create a GitHub Release.
+- Job 3: signed release APK (artifact `dz-market-release`), versionCode = run number; tags `v*` also create a GitHub Release.
 - Owner decision (2026-12-26): NO build on commits. Workflows run only manually or on a `v*` tag; the emulator test is manual only. The owner tests on a real phone and reports errors. Start one build when a batch of work is finished.
+- Google Play: compileSdk/targetSdk 36 (required for new apps and updates since 2026-08-31), AGP 8.11.1 with Gradle 8.13. Every release run builds the APK and a signed AAB (`dz-market-play-N.aab`) and checks target level, 16 KB alignment and signature.
+- Never start a build unless the owner asks: he runs it by publishing the tag; give him tag, title and description.
 - Keep the APK small: no unused libraries, app languages only (en, ar, fr), image cache capped at 30 MB.
 - Concurrency group that cancels outdated runs. Least-privilege permissions.
 - Owner decision (2026-12-25): the release keystore and its password are embedded in `.github/workflows/android.yml` because the repository is private, so every release has the same signature and installs as an update. Never replace that key; CI fails if the certificate changes. Remove it (and its history) before ever making the repository public. API keys still never go into the APK, the repository or CI. `app/build.gradle.kts` reads signing values from environment variables.
